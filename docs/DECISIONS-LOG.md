@@ -6,6 +6,60 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-11-30 — Food & Feel: Laurie's food and pain notes, and a trigger finder that says why
+
+Jason asked for a food and pain journal for Laurie, quick to use several times a day, that learns her usual foods and her
+words for pain as buttons "without new code or migrations", with surprises to make it a pleasure. Then: it should find
+likely triggers as they emerge and alert her with its reasons, but only for a real trend, across many variables at once
+over time ("You didn't eat ginger for 10 days before 12/15; that day you had some and your pain spiked", or reasoning a
+person couldn't do in their head). Decided:
+
+- **Health notes, kept like a journal.** `feel_entries` and `feel_settings` are readable and writable by their keeper only:
+  no parent override, no family read, no report anywhere, no Edge Function reads them, and nothing goes to Claude
+  (`tests/migrations.test.mjs`, `tests/triggers.test.mjs`). Anyone in the family can keep one; Laurie is the first.
+  Home's card shows only that she keeps it and that a pattern is waiting, never a food, number or word.
+- **Learning is a reading of her own entries, on the phone** (`src/lib/feel.js`): anything written on two different days in
+  ninety becomes a button by itself, ordered for the hour (her breakfast things first in the morning); the same plate three
+  times becomes "Your usual breakfast". The database keeps only what she chose by hand (a button added or taken away),
+  in one open `prefs` column, so new kinds of learning need no migration. Jason's seven foods start the food buttons; a
+  common set of pain words and places starts the others, and her own replace them as she writes.
+- **The trigger finder runs on her phone, in a worker** (`src/lib/triggers.js`, `src/lib/triggerWorker.js`), never on a
+  server and never through Claude: her pain is her most private data, the method has to be checkable, and an AI's guess
+  is no test of a trend. How it keeps to real trends:
+  - each reading is measured against her own usual (the median of the ten days either side, not that day, and the
+    average for that part of the day), so flare weeks and harder evenings aren't blamed on food;
+  - every food on three days or more, and three habits worked out from the times she writes (eating after 8:30 pm,
+    nothing before 11, six hours without food), is checked within a few hours, the next day and two days later, with a
+    day as the unit; a day with no food written is never read as "didn't eat it";
+  - each is tested by a seeded, studentized permutation test (the same notes give the same answer on every phone), and
+    the bar is raised for how many things were compared (Benjamini-Hochberg, by family: pain, coming back to a food,
+    kinds of pain);
+  - "likely" also needs at least five days with it, a difference of a whole point or more, the same direction in both
+    halves of her notes, and a share of its own when every food is weighed at once (a ridge regression); a food always
+    eaten with another is one finding for the pair, said as not yet told apart, and a food cleared on its own days is
+    left out in favour of the one that isn't;
+  - coming back to a food after a week or more without it (while still writing what she ate) is counted against how
+    often pain rises after coming back to any other food (the ginger story), and which words and places come more often
+    afterwards is checked, crediting a food only for what stronger ones don't explain.
+  On made-up notes: no alert in 60 runs of pure noise (two weak "watching" notes, since tightened); a next-day rise of
+  1.5 points from eight times over ten weeks found every time; a rise of one point found in about half. Two biases found
+  and fixed while testing: a median of whole-number pain put evening readings half a point off (dinner foods looked like
+  triggers), and a single evening reading was treated as being as steady as a day's average.
+- **Alerts only for "likely"**, each with every reason in words (`rationale`), how sure ("Strong" or "Likely", with fluke
+  odds allowing for everything compared) and "a pattern in your own notes, not a diagnosis". Weaker signals are kept
+  under "Watching, not sure yet", with roughly how many more days would tell. It starts after two weeks with thirty
+  readings, and says how far along it is until then.
+- **Put it to the test**: a week without a likely trigger, then once more, compared with the two weeks before; one at a time.
+- **The surprises**: food buttons wear their Food Icon Pack drawings; the gentlest week in five gets the rainbow gleam
+  (good news only: a harder week says nothing, as the academy never mentions a dip); a short kind word after each one kept,
+  gentler after a hard reading; after a reading of 7 or more, a minute to breathe over one of her paintings (shown whole and
+  framed, swelling a little with each breath, still under less motion); the day's pain as a line; a report for the doctor.
+- Every request has a place to wait: a save with no signal stays on the phone (under the drafts' prefix, so sign-out
+  clears it) and is sent by itself.
+- Unverified: seen only with made-up notes, on a stand-in database, at 390px, 844 × 390 and a desktop, light and dark.
+
+---
+
 ## 2026-11-15 — The picked recipes are written one request each
 
 "Write the 3 picked" ended in "Claude couldn’t be reached just now". The `claude` function replies only when

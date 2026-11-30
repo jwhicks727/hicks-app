@@ -67,3 +67,15 @@ test('a list’s words are its keeper’s: items, changes and ticks name only li
   // A parent keeps a child's lists, never another adult's
   assert.match(s, /me\.role = 'parent' and m\.role = 'child'/)
 })
+
+test('Food & Feel is its keeper’s alone: every policy on its tables names the keeper, and no one else', () => {
+  const [, s] = sql.find(([f]) => f.includes('_food_and_feel.sql'))
+  const policies = [...s.matchAll(/create\s+policy\s+\w+\s+on\s+public\.(feel_\w+)[^;]+;/gi)]
+  assert.equal(policies.length, 7)
+  for (const [p] of policies) {
+    assert.match(p, /member_id\s*=\s*\(select public\.my_member_id\(\)\)/i, p.slice(0, 80))
+    assert.doesNotMatch(p, /is_parent|is_family|\bor\b/i, `${p.slice(0, 80)}: health notes have no parent or family override`)
+  }
+  // No other migration (and so no Edge Function's table or view) reaches into them
+  for (const [f, t] of sql) if (!f.includes('_food_and_feel.sql')) assert.doesNotMatch(t, /feel_entries|feel_settings/, f)
+})

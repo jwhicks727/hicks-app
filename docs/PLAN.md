@@ -5,7 +5,7 @@ Built in this order, each part in daily use before the next.
 ## 0. Foundations — started 2026-10-31
 
 - [x] Five tabs, the same for everyone: Home, Calendar, Kitchen, World and
-      Apps, a sheet of the journal, the academy, Life List, Laurie's Gallery, Jams
+      Apps, a sheet of the journal, Food & Feel (2026-11-30), the academy, Life List, Laurie's Gallery, Jams
       and the Garden (2026-11-01), with Anna's Art and Pets after
       (2026-11-05).
 - [x] Light and dark, chosen in Settings or following the device; a sun
@@ -313,6 +313,36 @@ Catholic line art, the St. Nicholas Center's CC0 images.
 - [x] Bringing a journal in (the file Claude made, or a Google Doc as
       plain text) and taking it out.
 - [ ] A gentle reminder on the phone once hosted, if wanted.
+
+## 1c½. Food & Feel (an app) — 2026-11-30
+
+Laurie's first; anyone in the family can keep one. Health notes, kept like a journal:
+readable by their keeper alone, never to Claude.
+- [x] Keep what was eaten and how the pain is, several times a day (`/feel`): two tabs
+      (What I ate, How I feel), either or both in one entry, now or earlier today; a day's
+      page for any day before. Pain on a 0 to 10 scale in its own colours, with what it feels
+      like and where.
+- [x] **Buttons that learn** (`src/lib/feel.js`): Jason's seven foods to start (brown rice, mahi
+      mahi, olive oil, almond milk, chia seeds, oatmeal, egg whites) and common words and places
+      for pain; anything written on two different days becomes a button by itself, ordered for
+      the hour; the same plate three times becomes "Your usual breakfast"; typing suggests what's
+      been written before; a button taken away stays away (`/feel/buttons`). Food buttons wear
+      their Food Icon Pack drawing.
+- [x] **The trigger finder** (`src/lib/triggers.js`, run in a worker): every food and three habits
+      (eating late, a late first meal, six hours without food) checked against pain within hours,
+      the next day and two days later, each against her own usual; an alert only for what clears
+      chance allowing for everything compared, holds in both halves of her notes and stands apart
+      from foods eaten with it, with every reason in words (including coming back to a food after a
+      week without it, and which kind of pain and where). What's still uncertain is "watching".
+      Its alert shines on `/feel` and Home's card says something is waiting.
+- [x] **Put it to the test**: a week without a likely trigger, then once more, and what it showed.
+- [x] **For the doctor** (`/feel/report`): two weeks, a month or three, ready to print or save as a
+      PDF, or download for a spreadsheet; notes only if she ticks them.
+- [x] The day's pain as a line, the week in colour, when pain runs hardest, her words and places,
+      the gentlest week in five cheered with the rainbow gleam, a kind word after each one kept, and
+      a minute to breathe over one of her paintings after a hard reading (`/feel/breathe`).
+- [x] A save with no signal waits on the phone and is sent by itself.
+- [ ] Seen on Laurie's phone with her real notes (made-up notes only so far).
 
 ## 1d. The garden (an app)
 
