@@ -13,6 +13,7 @@ import SitReminder from '../parts/SitReminder.jsx'
 import ListsCard from '../parts/ListsCard.jsx'
 import Lists from './lists/Lists.jsx'
 import JournalCard from '../parts/JournalCard.jsx'
+import FeelCard from '../parts/FeelCard.jsx'
 import TableCard from '../parts/TableCard.jsx'
 import AcademyCard from '../parts/AcademyCard.jsx'
 import { atTable } from '../lib/table.js'
@@ -123,6 +124,7 @@ function HomeScreen() {
       {atTable(hour) && <TableCard today={today} />}
       {prefs.mindful !== false && <MindfulCard today={today} />}
       <JournalCard session={session} me={me} today={today} />
+      <FeelCard session={session} me={me} />
       <SkyToday />
     </>
   )
