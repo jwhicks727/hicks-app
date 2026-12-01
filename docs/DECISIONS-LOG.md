@@ -6,6 +6,36 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-01 — Timers go to the phone's own Clock, chained
+
+Trying the first round, Jason asked for timers that start the phone's own timer, which actually notifies,
+instead of the app's; for "cook 10 minutes, turning halfway" to be two five-minute timers; for those, and
+waits that follow one another, to chain, offering the next when one is stopped; and for the phone's
+timers to carry their names.
+
+- **On an iPhone or iPad a tap hands the timer to the Clock** through a shortcut each phone makes once,
+  **Team Hicks Timer**: the Clock's Start Timer, for the minutes it's given (`src/lib/kitchen/phoneTimer.js`;
+  `shortcuts://run-shortcut`). An iPhone gives a web page no other way to start its Clock. Settings ›
+  Kitchen timers, and the first tap on a timer, show the five steps and a 1-minute try; only after "Yes, it
+  started" do timers go there. The app sends only the minutes. Someone can choose the app's own timer on
+  their phone instead. A computer or an Android phone keeps the app's own (the 2026-11-21 entry): a web
+  page there can't start the phone's timer either.
+- **No names on the Clock's timers**: its Start Timer action takes no label (Apple's forums, through
+  iOS 26). The names stay in the app instead. A strip above the tab bar lists what's on the phone with
+  the time left, to match against the Clock's countdowns, and each step says when its timer will be done.
+  If Apple adds a label, the shortcut can be given one.
+- **A turn halfway, "turning once" or "3 minutes per side" is two timers**, one to the turn and one after
+  it (an odd minute goes to the second half; a wait too short to halve stays one).
+- **Chains**: the halves, the sides, and waits that follow one another in a step are chained (`then` in
+  `stepTimers`); a wait that runs alongside ("after 10 minutes, add the salmon") isn't. Stopping the app's
+  ended timer offers the next. A phone timer's next is offered once its time is up, because the app can't
+  see the Clock's timer stopped. The offer stays until it's started or turned down.
+- Unverified on a real iPhone: the shortcut steps' wording, whether a shortcut opened from the installed
+  app runs without asking, and whether two Start Timers from a shortcut run side by side on iOS 17 and
+  later (the Clock does keep several).
+
+---
+
 ## 2026-11-21 — A timer for each wait, and one you can't miss
 
 Jason found the Kitchen's timers ineffective: a timer on every step, even where none was needed; only one on a

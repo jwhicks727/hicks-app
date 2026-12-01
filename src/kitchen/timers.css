@@ -25,6 +25,23 @@ a.kt-what .kt-dish { text-decoration: underline; text-underline-offset: 2px; }
 .kt-timer.soon .kt-add { background: color-mix(in srgb, var(--on-colour) 20%, transparent); }
 @keyframes kt-breathe { from { transform: scale(1); } to { transform: scale(1.03); } }
 
+/* What a chain offers next, and the names of the timers on the phone */
+.kt-next { pointer-events: auto; grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "k what t" "acts acts acts"; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: var(--r-card); background: var(--card); color: var(--ink); box-shadow: 0 0 0 3px #F03E2F, 0 14px 28px -12px rgba(0, 0, 0, .7); }
+.kt-next-k { grid-area: k; padding: 3px 8px; border-radius: var(--r-control); background: #C42D20; color: var(--on-colour); font-weight: 850; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.kt-next .kt-what { grid-area: what; }
+.kt-next-t { grid-area: t; font-family: var(--font-display); font-weight: 400; font-size: 24px; white-space: nowrap; }
+.kt-next-acts { grid-area: acts; display: flex; gap: 8px; }
+.kt-next-acts .btn { flex: 1; min-height: 48px; text-decoration: none; }
+.kt-next-acts .btn:first-child { flex: 1.6; background: #C42D20; color: var(--on-colour); }
+.kt-phone { pointer-events: auto; grid-column: 1 / -1; justify-self: center; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; padding: 4px 6px; border-radius: var(--r-card); background: var(--steady); color: var(--on-steady); box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .7); }
+.kt-phone-k { font-size: 12px; font-weight: 850; opacity: .8; padding: 0 4px; }
+.kt-pill { display: inline-flex; align-items: center; gap: 6px; padding: 0 0 0 8px; border-radius: var(--r-control); background: color-mix(in srgb, var(--on-steady) 14%, transparent); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kt-pill b { font-weight: 850; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
+.kt-pill-x { min-width: 32px; min-height: 32px; display: grid; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; }
+@media (pointer: coarse) { .kt-pill-x { min-width: 40px; min-height: 40px; } }
+.kt-pair { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.kt-then { flex: none; align-self: center; font-size: 13px; font-weight: 800; color: var(--muted); }
+
 /* Time's up: the whole screen, in the kitchen's red */
 .kt-alarm { position: fixed; inset: 0; z-index: 85; display: flex; overflow-y: auto; padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: radial-gradient(120% 90% at 50% 40%, #F03E2F, #C42D20 55%, #7A1A12); color: var(--on-colour); text-align: center; animation: kt-in .2s ease both; }
 @keyframes kt-in { from { opacity: 0; } to { opacity: 1; } }
@@ -62,6 +79,21 @@ html.phone-landscape .kt-alarm-k { font-size: 34px; }
 .kt-start svg { flex: none; }
 .kt-start.on { border-color: transparent; background: var(--steady); color: var(--on-steady); cursor: default; }
 .kt-start.up { border-style: dashed; }
+a.kt-start { text-decoration: none; }
+.kt-start.sent { border-style: solid; border-color: transparent; background: color-mix(in srgb, #3E7A4C 16%, var(--card)); color: var(--ink); }
+.kt-start.sent span { flex: none; }
+.kt-start.sent b { font-weight: 750; }
+
+/* Making the shortcut that hands timers to the phone's Clock (PhoneTimer.jsx) */
+.kt-setup { display: grid; gap: 12px; }
+.kt-setup ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.kt-setup li { line-height: 1.45; }
+.kt-setup-note { font-size: 14px; color: var(--muted); }
+.kt-setup-try .btn, .kt-setup > .btn { justify-self: start; }
+.kt-setup-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.kt-setup-help { padding: 10px 12px; border-radius: var(--r-control); background: color-mix(in srgb, #F2C14E 22%, var(--card)); }
+.kt-link { padding: 0; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.kt-setup-or { font-size: 14px; }
 .kt-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: #F03E2F; animation: kt-blink 1s ease-in-out infinite alternate; }
 @keyframes kt-blink { from { opacity: 1; } to { opacity: .3; } }
 :root[data-theme="dark"] .kt-start:not(.on) { color: #F4A47C; border-color: #F4A47C; }
@@ -79,3 +111,4 @@ html[data-motion="less"] .kt-timer.soon, html[data-motion="less"] .kt-dot, html[
 html[data-motion="less"] .kt-bar i { transition: none; }
 @media (prefers-reduced-motion: reduce) { .kt-timer.soon, .kt-dot, .kt-alarm.ringing .kt-rings i, .kt-alarm.ringing::before { animation: none; } .kt-bar i { transition: none; } }
 html.kt-docked .cook-mode > .cm-body { padding-bottom: calc(var(--kt-dock, 80px) + 12px); }
+:root[data-theme="dark"] .kt-start.sent { color: var(--ink); border-color: transparent; }

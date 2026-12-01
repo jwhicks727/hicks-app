@@ -82,7 +82,7 @@ exactly this (`src/lib/kitchen/recipe.js`, tested in `tests/recipe.test.mjs`).
   `src/lib/kitchen/food.js`). "Good" or "Gone" for each; a gone one says to
   swap it or pick more up.
 - **Cook mode** (`…/cook`): one step at a time in big type, a big button for
-  each of its timers, the ingredients a tap away, the screen kept awake; swipe or the big
+  each of its timers (the phone's own on an iPhone), the ingredients a tap away, the screen kept awake; swipe or the big
   buttons to move; Back leaves it. It ends on the plating and the three
   plates. In each step the amounts **and the ingredients it names** are
   picked out in the same bold colour, matched against the recipe's own
@@ -90,20 +90,34 @@ exactly this (`src/lib/kitchen/recipe.js`, tested in `tests/recipe.test.mjs`).
   Tbsp** **peanut butter** with the **hoisin sauce**". The recipe page's
   steps do the same.
 - **Timers** come from a step's words, one for each wait they name ("roast
-  20–25 minutes", "simmer 10 minutes, then rest 5 minutes"), labelled by the word that asks
-  for it; a step with no time in its words gets one only when it leaves the
-  food in the oven, a pot or the fridge, for the step's time; chopping,
-  whisking, seconds, a limit or how long something keeps get none
+  20–25 minutes", "simmer 10 minutes, then rest 5 minutes"), labelled by the
+  word that asks for it; a step with no time in its words gets one only when
+  it leaves the food in the oven, a pot or the fridge, for the step's time;
+  chopping, whisking, seconds, a limit or how long something keeps get none
   (`stepTimers`, `src/lib/kitchen/stepTimers.js`). A range runs to its low
-  end. They are kept on the device as their end times, so one started before
-  the phone closed the app is still right, and they live in the shell: the
-  dock above the tab bar counts them down on every screen, with +1, a stop
-  (with Undo) and a link back to the dish, and turns red in the last minute.
-  An ended one takes the whole screen and beeps every two seconds (and buzzes
-  where the phone can) until someone stops it or adds time; after ten minutes
-  it goes quiet, and two hours after it ended it is let go. The screen stays
-  awake while one runs. A web app can't ring while the phone is locked or the
-  app is closed.
+  end. A wait that turns halfway ("cook 10 minutes, turning halfway", "flipping
+  once") is two timers, one to the turn and one after it, and so is "3 minutes
+  per side". Waits that follow one another are a chain ("then" between their
+  buttons): when one is done the next is offered, Start or Not now. One that
+  runs alongside ("after 10 minutes, add the salmon") isn't chained.
+- **On an iPhone or iPad a timer is the phone's own** (`src/lib/kitchen/phoneTimer.js`):
+  a tap runs the **Team Hicks Timer** shortcut, which starts the Clock's timer
+  for the minutes it's given, so it rings and shows on the Lock Screen even
+  with the app closed. Each phone makes the shortcut once (Settings › Kitchen
+  timers, or the first tap on a timer, with a 1-minute try). The app sends only
+  the minutes. The Clock's Start Timer takes no label, so the names stay in the
+  app: the step says when each will be done, and a strip above the tab bar
+  lists what's on the phone with the time left, to match against the Clock.
+  The app can't see the Clock's timer stopped, so the next in a chain is
+  offered once the first one's time is up.
+- **Elsewhere the app keeps its own timer** (a computer, an Android phone, or
+  an iPhone that chose it): kept on the device as end times, counted down in
+  the dock above the tab bar on every screen, with +1, a stop (with Undo) and a
+  link back to the dish, red in the last minute. An ended one takes the whole
+  screen and beeps every two seconds until someone stops it or adds time;
+  stopping it offers the next in a chain. The screen stays awake while one
+  runs, but a web app can't ring while the phone is locked or the app is
+  closed.
 - **Home** shows what's still in the fridge, and how many dishes are still
   to shop for, only while there are some.
 - **Food pictures.** Each ingredient's drawing (the Food Icon Pack's line

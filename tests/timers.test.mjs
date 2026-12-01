@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { stepTimers, timerTime, timerStates, timerKey, clock, RING_MS, KEEP_MS, MIN_MINUTES } from '../src/lib/kitchen/stepTimers.js'
 
 // Steps written for the test, in the recipe format: not ours.
-const t = (minutes, text) => stepTimers({ n: 1, minutes, text }).map((x) => `${x.label} ${timerTime(x)}${x.perSide ? ' a side' : ''}${x.fromStep ? ' (step)' : ''}`)
+const t = (minutes, text) => stepTimers({ n: 1, minutes, text }).map((x) => `${x.label} ${timerTime(x)}${x.fromStep ? ' (step)' : ''}`)
 
 test('a step that only asks for work (chopping, whisking, heating the oven) gets no timer, whatever its heading time', () => {
   assert.deepEqual(t(5, 'Heat the oven to 425°F with a sheet pan inside. Halve the squash and scoop the seeds.'), [])
@@ -23,12 +23,28 @@ test('each wait the words name is its own timer, labelled by the word that asks 
   assert.deepEqual(t(8, 'Let the dough rest for a 10-minute rest.'), ['Rest 10 min'])
 })
 
-test('a range runs to its low end and keeps the high one; per side is said', () => {
+test('a range runs to its low end and keeps the high one', () => {
   const [roast] = stepTimers({ n: 2, minutes: 25, text: 'Roast 20–25 minutes, until the edges char.' })
   assert.equal(roast.minutes, 20); assert.equal(roast.upTo, 25)
   assert.deepEqual(t(10, 'Boil the pasta 8 to 10 minutes; reserve 1 cup water.'), ['Boil 8–10 min'])
   assert.deepEqual(t(35, 'Roast for 1–1½ hours, until soft.'), ['Roast 1–1½ hr'])
-  assert.deepEqual(t(10, 'Sear the scallops 2 minutes per side without moving them.'), ['Sear 2 min a side'])
+})
+
+test('a wait that turns halfway, or goes a side at a time, is two timers: one to the turn, one after it', () => {
+  assert.deepEqual(t(12, 'Cook for 10 minutes, turning halfway through.'), ['Cook, then turn 5 min', 'Cook after turning 5 min'])
+  assert.deepEqual(t(12, 'Cook the salmon 10 minutes, flipping once.'), ['Cook, then flip 5 min', 'Cook after flipping 5 min'])
+  assert.deepEqual(t(30, 'Roast 25 minutes, flipping halfway, then broil 2 minutes.'), ['Roast, then flip 12 min', 'Roast after flipping 13 min', 'Broil 2 min'])
+  assert.deepEqual(t(15, 'Air fry 12–14 minutes, shaking the basket halfway.'), ['Air fry, then shake 6 min', 'Air fry after shaking 6–8 min'])
+  assert.deepEqual(t(40, 'Bake 35–40 minutes, rotating the pan halfway through.'), ['Bake, then rotate 17 min', 'Bake after rotating 18–23 min'])
+  assert.deepEqual(t(10, 'Sear the scallops 2 minutes per side without moving them.'), ['Sear, first side 2 min', 'Sear, second side 2 min'])
+  assert.deepEqual(t(25, 'Roast, flipping halfway, until crisp.'), ['Roast, then flip 12 min (step)', 'Roast after flipping 13 min (step)'])
+  // not halfway: once or twice, now and then, a short one turned by eye, a turn in another sentence
+  assert.deepEqual(t(20, 'Grill 8 minutes, turning once or twice.'), ['Grill 8 min'])
+  assert.deepEqual(t(20, 'Simmer 15 minutes, stirring occasionally.'), ['Simmer 15 min'])
+  assert.deepEqual(t(5, 'Cook 3 minutes, flipping halfway.'), ['Cook 3 min'])
+  assert.deepEqual(t(30, 'Roast 20 minutes. Flip halfway through, then roast 10 minutes more.'), ['Roast 20 min', 'Roast 10 min'])
+  // each half its own timer, so starting one never replaces the other
+  assert.deepEqual(stepTimers({ n: 3, minutes: 12, text: 'Cook 10 minutes, turning halfway.' }).map((x) => timerKey('fish', 3, x.i)), ['fish:3:0', 'fish:3:1'])
 })
 
 test('a time that is not a wait gets no timer: seconds, a minute, a limit, how long it keeps, a rate', () => {
@@ -101,4 +117,97 @@ test('an ended timer takes the screen and rings until stopped; the alarm is stil
 test('the recipe brief asks for each wait in the words, so new recipes time well', async () => {
   const { KITCHEN_BRIEF } = await import('../supabase/functions/_shared/claude.js')
   assert.match(KITCHEN_BRIEF, /Every wait the cook should time is said in the step's own words with its minutes/)
+})
+
+// ---- Handed to the phone's own Clock (src/lib/kitchen/phoneTimer.js) ----
+import { isApplePhone, shortcutUrl, timerRoute, noteSent, readSent, SHORTCUT_NAME } from '../src/lib/kitchen/phoneTimer.js'
+
+const IPHONE = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', maxTouchPoints: 5 }
+const IPAD = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', maxTouchPoints: 5 }
+const MAC = { userAgent: IPAD.userAgent, maxTouchPoints: 0 }
+const ANDROID = { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', maxTouchPoints: 5 }
+
+test('an iPhone or iPad hands its timers to the phone’s Clock once the shortcut is made; anything else keeps the app’s own', () => {
+  assert.ok(isApplePhone(IPHONE)); assert.ok(isApplePhone(IPAD))
+  assert.ok(!isApplePhone(MAC)); assert.ok(!isApplePhone(ANDROID)); assert.ok(!isApplePhone(null))
+  assert.equal(timerRoute({}, IPHONE), 'setup') // shows how to make the shortcut first
+  assert.equal(timerRoute({ phoneTimer: true }, IPHONE), 'phone')
+  assert.equal(timerRoute({ phoneTimer: false }, IPHONE), 'app') // chose the app's own on this phone
+  assert.equal(timerRoute({ phoneTimer: true }, ANDROID), 'app')
+  assert.equal(timerRoute({}, MAC), 'app')
+})
+
+test('the shortcut is given only the whole minutes', () => {
+  assert.equal(SHORTCUT_NAME, 'Team Hicks Timer')
+  assert.equal(shortcutUrl(20), 'shortcuts://run-shortcut?name=Team%20Hicks%20Timer&input=text&text=20')
+  assert.equal(shortcutUrl(7.5), 'shortcuts://run-shortcut?name=Team%20Hicks%20Timer&input=text&text=8')
+  assert.equal(shortcutUrl(0), 'shortcuts://run-shortcut?name=Team%20Hicks%20Timer&input=text&text=1')
+})
+
+test('what went to the phone is noted on this device only, one note a timer, and let go after two hours', () => {
+  const store = new Map()
+  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) }
+  const now = 2_000_000_000_000
+  noteSent({ key: 'stew:2:0', minutes: 10 }, now)
+  noteSent({ key: 'stew:2:0', minutes: 10 }, now + 60000) // sent again: replaces, never two
+  noteSent({ key: 'stew:2:1', minutes: 3 }, now)
+  const list = readSent(now + 61000)
+  assert.equal(list.length, 2)
+  assert.equal(list.find((s) => s.key === 'stew:2:0').ends, now + 60000 + 10 * 60000)
+  assert.equal(readSent(now + 3 * 3600000).length, 0)
+  delete globalThis.localStorage
+})
+
+test('a step’s timer on a set-up iPhone is a link to the shortcut; before that it shows how to make it; Settings has it too', () => {
+  const ui = read('src/kitchen/Timers.jsx'), setup = read('src/kitchen/PhoneTimer.jsx'), settings = read('src/consoles/Settings.jsx')
+  assert.match(ui, /route === 'phone'[\s\S]*<a className=\{'kt-start'[^>]*href=\{shortcutUrl\(t\.minutes\)\}/)
+  assert.match(ui, /route === 'setup' \? setAsking/)
+  assert.match(setup, /href=\{shortcutUrl\(1\)\}/) // the one-minute try
+  assert.match(setup, /The app sends only the minutes/)
+  assert.match(settings, /isApplePhone\(\) && \(\s*<Card[^>]*label="Kitchen timers"[\s\S]*?<PhoneTimerSetup \/>/)
+})
+
+// ---- Chains: what comes next is offered when a timer is done ----
+import { chainOf } from '../src/lib/kitchen/stepTimers.js'
+import { phoneOffers } from '../src/lib/kitchen/phoneTimer.js'
+
+test('waits that follow one another are a chain; one that runs alongside is left out of it', () => {
+  const links = (text) => stepTimers({ n: 2, minutes: 30, text }).map((x) => (x.then != null ? `${x.label} > ${x.then}` : x.label))
+  assert.deepEqual(links('Cook for 10 minutes, turning halfway through.'), ['Cook, then turn > 1', 'Cook after turning'])
+  assert.deepEqual(links('Sear the scallops 2 minutes per side.'), ['Sear, first side > 1', 'Sear, second side'])
+  assert.deepEqual(links('Cook on high pressure 3 minutes, then let it release naturally for 10 minutes.'), ['Pressure cook > 1', 'Release'])
+  assert.deepEqual(links('Roast the squash 25 minutes; after 10 minutes, add the salmon. Rest 5 minutes.'), ['Roast > 2', 'Add the salmon', 'Rest'])
+  const ts = stepTimers({ n: 2, minutes: 30, text: 'Roast 25 minutes, flipping halfway, then broil 2 minutes.' })
+  const c = chainOf(ts, 0, (i) => `r:2:${i}`)
+  assert.deepEqual([c.key, c.then.key, c.then.then.key, c.then.then.then], ['r:2:0', 'r:2:1', 'r:2:2', null])
+})
+
+test('a phone timer’s next is offered once its time is up, until it’s started or turned down', () => {
+  const t0 = 1_000_000
+  const first = { key: 'f:1:0', label: 'Cook, then turn', minutes: 5, sent: t0, ends: t0 + 300000, then: { key: 'f:1:1', label: 'Cook after turning', minutes: 5, then: null } }
+  assert.deepEqual(phoneOffers([first], t0 + 1000), []) // still going
+  const [o] = phoneOffers([first], t0 + 301000)
+  assert.equal(o.next.key, 'f:1:1'); assert.equal(o.fromKey, 'f:1:0')
+  assert.deepEqual(phoneOffers([first, { key: 'f:1:1', sent: t0 + 302000, ends: t0 + 602000 }], t0 + 303000), []) // started
+  assert.deepEqual(phoneOffers([{ ...first, handled: true }], t0 + 301000), []) // turned down
+})
+
+test('the app’s own timer offers its next when it’s stopped after it ends, not when stopped early', async () => {
+  const store = new Map()
+  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) }
+  globalThis.window = { dispatchEvent() {}, addEventListener() {}, removeEventListener() {} }
+  const { startTimer, stopTimers, readOffers } = await import('../src/lib/kitchen/timers.js')
+  const next = { key: 'f:1:1', label: 'Cook after turning', minutes: 5, then: null }
+  startTimer({ key: 'f:1:0', label: 'Cook, then turn', minutes: 5, then: next, recipe: 'f', title: 'Fish' })
+  let list = JSON.parse(store.get('teamhicks.timers'))
+  stopTimers([list[0].id]) // stopped while still going: nothing offered
+  assert.equal(readOffers().length, 0)
+  startTimer({ key: 'f:1:0', label: 'Cook, then turn', minutes: 5, then: next, recipe: 'f', title: 'Fish' })
+  list = JSON.parse(store.get('teamhicks.timers')); list[0].ends = Date.now() - 1000
+  store.set('teamhicks.timers', JSON.stringify(list))
+  stopTimers([list[0].id]) // stopped after it ended: the next is offered
+  assert.deepEqual(readOffers().map((o) => o.next.key), ['f:1:1'])
+  startTimer({ ...next, recipe: 'f', title: 'Fish' }) // started: no longer on offer
+  assert.equal(readOffers().length, 0)
+  delete globalThis.localStorage; delete globalThis.window
 })

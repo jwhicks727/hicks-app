@@ -84,7 +84,8 @@ function lastAction(text) {
   let best = null
   for (const [re, label] of WORDS) {
     const g = new RegExp(re.source, 'g')
-    for (const m of lower.matchAll(g)) if (!best || m.index > best.at) best = { at: m.index, label }
+    // the one that ends last; of two ending together ("air fry", "fry") the longer
+    for (const m of lower.matchAll(g)) { const end = m.index + m[0].length; if (!best || end > best.end || (end === best.end && m.index < best.at)) best = { at: m.index, end, label } }
   }
   return best ? best.label : null
 }
@@ -94,6 +95,39 @@ function lastAction(text) {
 const NOT_BEFORE = /\b(?:up to|no more than|at most|within|every|last|final|remaining|keeps?(?: for)?|lasts?(?: for)?|good for)\s+(?:the\s+)?(?:about\s+|another\s+)?$/i
 const NOT_AFTER = /^\s*(?:ahead|in advance|(?:per|a|each) (?:pound|lb|inch)|of (?:prep|hands-on))\b/i
 const PER_SIDE = /^\s*(?:per|a|on each|each) side\b/i
+// "cook 10 minutes, turning halfway through" is two timers of five: one to the
+// turn, one after it. So is "turning once", and so is "3 minutes per side".
+const HALF_WORD = /\b(?:half[- ]?way|midway)\b/i
+const HALF_VERB = /\b(turn|flip|stir|rotat|toss|shak|swap|bast)[a-z]*\b/i
+const ONCE = /\b(turn|flip|rotat)[a-z]*\b(?:\s+(?:it|them|everything|the\s+[a-z]+))?\s+once\b(?!\s+or\b)/i
+const TURNS = { turn: ['turn', 'turning'], flip: ['flip', 'flipping'], stir: ['stir', 'stirring'], rotat: ['rotate', 'rotating'], toss: ['toss', 'tossing'], shak: ['shake', 'shaking'], swap: ['swap', 'swapping'], bast: ['baste', 'basting'] }
+/** The turn a stretch of words asks for halfway through ("turning halfway", "flip once"), or null. */
+function halfway(words) {
+  const h = words.match(HALF_WORD)
+  if (h) {
+    const v = words.slice(Math.max(0, h.index - 45), h.index + h[0].length + 30).match(HALF_VERB)
+    if (v) return TURNS[v[1].toLowerCase()]
+  }
+  const o = words.match(ONCE)
+  return o ? TURNS[o[1].toLowerCase()] : null
+}
+
+/** One wait as its timers: itself, or two when it turns halfway or goes a side at a time. */
+function split(t, { turn, perSide }) {
+  if (perSide) {
+    const side = { minutes: t.minutes, ...(t.upTo ? { upTo: t.upTo } : {}) }
+    return [{ ...t, ...side, label: `${t.label}, first side` }, { ...t, ...side, label: `${t.label}, second side` }]
+  }
+  if (turn) {
+    const first = Math.floor(t.minutes / 2)
+    if (first < MIN_MINUTES) return [t] // a quick one: one timer, turned by eye
+    const second = Math.round((t.minutes - first) * 10) / 10
+    const rest = t.upTo ? { upTo: Math.round((t.upTo - first) * 10) / 10 } : {}
+    const { upTo, ...plain } = t // eslint-disable-line no-unused-vars
+    return [{ ...plain, label: `${t.label}, then ${turn[0]}`, minutes: first }, { ...plain, label: `${t.label} after ${turn[1]}`, minutes: second, ...rest }]
+  }
+  return [t]
+}
 // "after 10 minutes, add the salmon": the timer is for what comes next.
 const AFTER = /\b(?:after|in)\s+(?:about\s+|another\s+)?$/i
 
@@ -112,8 +146,10 @@ export function timerTime({ minutes, upTo }) {
 
 /**
  * The timers a step wants, in the order its words give them:
- * [{ i, label, minutes, upTo?, perSide?, fromStep? }]. A range runs to its
- * low end, so the cook checks early, and keeps its high end as `upTo`.
+ * [{ i, label, minutes, upTo?, then?, alongside?, fromStep? }]. A range runs
+ * to its low end, so the cook checks early, and keeps its high end as `upTo`.
+ * A wait that turns halfway, or goes a side at a time, is two timers, and
+ * `then` chains each to the one that follows it (chain).
  */
 export function stepTimers(step) {
   const text = String(step?.text || '').replace(/\*\*|__|[*_]/g, '')
@@ -146,26 +182,54 @@ export function stepTimers(step) {
     named = true
     if (!(minutes >= MIN_MINUTES)) continue
     let label = null
-    if (AFTER.test(before)) {
+    const alongside = AFTER.test(before) // "after 10 minutes, add the salmon": runs beside the roast, not after it
+    if (alongside) {
       // the words after it: "after 10 minutes, add the salmon" -> "Add the salmon"
       const next = text.slice(end).replace(/^[\s,]+(?:then\s+)?/i, '').match(/^[^.,;:()]+/)
       const words = next ? next[0].trim().split(/\s+/).slice(0, 3).join(' ').replace(/\s+(?:to|the|a|an|in|on|into|with|and|of)$/i, '') : ''
       label = words ? capital(words.toLowerCase()) : null
     }
     label = label || lastAction(text.slice(from, at)) || lastAction(text.slice(sentenceStart, at)) || lastAction(text.slice(end, end + 60).split(/[.;]/)[0]) || 'Timer'
-    const t = { i: out.length, label, minutes: Math.round(minutes * 10) / 10 }
+    const t = { label, minutes: Math.round(minutes * 10) / 10 }
     if (upTo && upTo > minutes) t.upTo = Math.round(upTo * 10) / 10
-    if (PER_SIDE.test(after)) t.perSide = true
-    out.push(t)
+    if (alongside) t.alongside = true
+    // its own words, up to the next time or the end of the sentence, say whether it turns halfway
+    const stop = [found[k + 1] ? found[k + 1].index : text.length, ...['.', ';'].map((c) => text.indexOf(c, end)).filter((x) => x >= 0)]
+    const own = text.slice(end, Math.min(...stop))
+    for (const x of split(t, { perSide: PER_SIDE.test(after), turn: halfway(own) })) out.push({ i: out.length, ...x })
   }
-  if (named) return out
+  if (named) return chain(out)
   // No time in the words: a walk-away step still wants one, for the step's own time.
   if (step?.minutes == null || step.minutes < MIN_MINUTES) return out
   const lower = text.toLowerCase()
   let hit = null
   for (const [re, label] of WALK_AWAY) { const m = lower.match(re); if (m && (!hit || m.index < hit.at)) hit = { at: m.index, label } }
   if (!hit) return out
-  return [{ i: 0, label: hit.label, minutes: step.minutes, fromStep: true }]
+  return chain(split({ label: hit.label, minutes: step.minutes, fromStep: true }, { turn: halfway(text) }).map((x, i) => ({ i, ...x })))
+}
+
+/**
+ * Waits that follow one another are a chain: each one's `then` is the timer
+ * that comes after it (the second half of a turn, the other side, "then rest 5
+ * minutes"), offered when it's done. One that runs alongside ("after 10
+ * minutes, add the salmon") is left out, and the chain goes on from the wait
+ * before it.
+ */
+function chain(list) {
+  let lead = -1
+  for (let j = 0; j < list.length; j++) {
+    if (list[j].alongside) continue
+    if (lead >= 0) list[lead].then = j
+    lead = j
+  }
+  return list
+}
+
+/** A timer and what follows it, for keeping with the timer: { key, label, minutes, upTo, then }. */
+export function chainOf(timers, i, keyOf) {
+  const t = timers[i]
+  if (!t) return null
+  return { key: keyOf(t.i), label: t.label, minutes: t.minutes, upTo: t.upTo || null, then: t.then != null ? chainOf(timers, t.then, keyOf) : null }
 }
 
 /** A timer's own name in the store: the recipe, the step and which of its waits. */
