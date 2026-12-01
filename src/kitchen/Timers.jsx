@@ -50,8 +50,8 @@ const notNow = (o) => (o.fromKey ? markHandled(o.fromKey) : dropOffer(o.id))
 function Dock({ running, offers, onPhone, phone, onStop }) {
   const path = usePath()
   const ref = useRef(null)
-  // The phone's Clock can't be given a timer's name (its Start Timer has no label), so
-  // the names are here, with the time left to match against the Clock's countdowns.
+  // The names are here too, with the time left to match against the Clock's countdowns,
+  // for a phone whose Start Timer has no Label to give them to.
   const [now, setNow] = useState(() => Date.now())
   const phoneCount = onPhone.length
   useEffect(() => {
@@ -79,7 +79,7 @@ function Dock({ running, offers, onPhone, phone, onStop }) {
           <b className="kt-next-t">{timerTime(o.next)}</b>
           <span className="kt-next-acts">
             {phone
-              ? <a className="btn" href={shortcutUrl(o.next.minutes)} onClick={() => startNext(o, true)}>Start on the phone</a>
+              ? <a className="btn" href={shortcutUrl(o.next.minutes, o.next.label)} onClick={() => startNext(o, true)}>Start on the phone</a>
               : <button type="button" className="btn" onClick={() => startNext(o, false)}>Start it</button>}
             <button type="button" className="btn ghost" onClick={() => notNow(o)}>Not now</button>
           </span>
@@ -208,7 +208,7 @@ export function StepTimers({ step, recipe, title, big = false }) {
           const note = sent.find((x) => x.key === key)
           return (
             <Pair key={key} then={then}>
-              <a className={'kt-start' + (note ? ' sent' : '')} href={shortcutUrl(t.minutes)} onClick={() => noteSent(spec(t, key))}
+              <a className={'kt-start' + (note ? ' sent' : '')} href={shortcutUrl(t.minutes, t.label)} onClick={() => noteSent(spec(t, key))}
                 aria-label={note ? `${t.label} is on your phone’s timer, done about ${doneAt(note.ends)}. Tap to start it again.` : `Start a ${length} timer on your phone: ${t.label}`}>
                 {clockIcon}<span>{t.label}</span>
                 <b>{note ? `done ${doneAt(note.ends)}` : length}</b>

@@ -101,13 +101,15 @@ exactly this (`src/lib/kitchen/recipe.js`, tested in `tests/recipe.test.mjs`).
   buttons): when one is done the next is offered, Start or Not now. One that
   runs alongside ("after 10 minutes, add the salmon") isn't chained.
 - **On an iPhone or iPad a timer is the phone's own** (`src/lib/kitchen/phoneTimer.js`):
-  a tap runs the **Team Hicks Timer** shortcut, which starts the Clock's timer
-  for the minutes it's given, so it rings and shows on the Lock Screen even
-  with the app closed. Each phone makes the shortcut once (Settings › Kitchen
-  timers, or the first tap on a timer, with a 1-minute try). The app sends only
-  the minutes. The Clock's Start Timer takes no label, so the names stay in the
-  app: the step says when each will be done, and a strip above the tab bar
-  lists what's on the phone with the time left, to match against the Clock.
+  a tap runs the **Team Hicks Timer** shortcut with one line, the timer's name
+  and minutes ("Roast · 20 min"). The shortcut takes the minutes out of it (Get
+  Numbers from Input) for the Clock's Start Timer and gives the line to its
+  Label, so the timer rings, named, and shows on the Lock Screen even with the
+  app closed. Each phone makes the shortcut once (Settings › Kitchen timers, or
+  the first tap on a timer, with a 1-minute try). Where the phone's Start Timer
+  has no Label, the timer starts without its name. The app keeps the names too:
+  the step says when each will be done, and a strip above the tab bar lists
+  what's on the phone with the time left.
   The app can't see the Clock's timer stopped, so the next in a chain is
   offered once the first one's time is up.
 - **Elsewhere the app keeps its own timer** (a computer, an Android phone, or

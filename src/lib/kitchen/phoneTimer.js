@@ -4,9 +4,11 @@
 // A web app can't ring while the phone is locked or the app is closed, and an
 // iPhone gives a page no way to start its Clock's timer. A shortcut can: the
 // family makes one on each phone, once, named SHORTCUT_NAME, holding the
-// Clock's "Start Timer" for the minutes it's given. A step's timer button
-// opens it (shortcuts://run-shortcut), so the timer is the phone's own: it
-// rings and shows on the Lock Screen like any other. On anything that isn't
+// Clock's "Start Timer". A step's timer button opens it (shortcuts://run-shortcut)
+// with the timer's name and minutes as one line, "Roast · 20 min": the shortcut
+// takes the minutes out of it (Get Numbers from Input) and gives the whole line
+// to Start Timer's Label, where the phone's action has one. So the timer is the
+// phone's own: it rings and shows on the Lock Screen like any other. On anything that isn't
 // an iPhone or iPad, or until the shortcut is made, the app's own timer is
 // what's left (src/lib/kitchen/timers.js).
 
@@ -20,21 +22,34 @@ export function isApplePhone(nav = typeof navigator === 'undefined' ? null : nav
   return /\bMacintosh\b/.test(ua) && Number(nav.maxTouchPoints) > 1
 }
 
-/** The address that runs the shortcut with the timer's minutes, whole, at least one. */
-export function shortcutUrl(minutes) {
+/** The shortcut asks for this setup: true (minutes only, the first one) is asked to make it again. */
+export const PHONE_SETUP = 2
+
+/**
+ * What the shortcut is given: the name, then the whole minutes, at least one
+ * ("Roast · 20 min"). The minutes are the line's only number, so the name loses
+ * any digits it had, and it's kept short enough for the Lock Screen.
+ */
+export function timerLine(minutes, label) {
   const m = Math.max(1, Math.round(Number(minutes) || 0))
-  return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=text&text=${m}`
+  const name = String(label || '').replace(/[0-9½¼¾⅓⅔⅛]/g, '').replace(/\s+/g, ' ').replace(/^[\s·,.:–-]+|[\s·,.:–-]+$/g, '').slice(0, 40).trim()
+  return name ? `${name} · ${m} min` : `${m} min`
+}
+
+/** The address that runs the shortcut with the timer's line. */
+export function shortcutUrl(minutes, label) {
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=text&text=${encodeURIComponent(timerLine(minutes, label))}`
 }
 
 /**
  * Where this device's timers go: 'phone' (the Clock, through the shortcut),
  * 'setup' (an iPhone whose shortcut isn't made yet: show how) or 'app' (the
  * app's own timer: not an iPhone, or someone chose it on this one).
- * `prefs.phoneTimer` is true once the try worked, false if they chose the app's.
+ * `prefs.phoneTimer` is PHONE_SETUP once the try worked, false if they chose the app's.
  */
 export function timerRoute(prefs, nav) {
   if (!isApplePhone(nav)) return 'app'
-  if (prefs && prefs.phoneTimer === true) return 'phone'
+  if (prefs && prefs.phoneTimer === PHONE_SETUP) return 'phone'
   if (prefs && prefs.phoneTimer === false) return 'app'
   return 'setup'
 }

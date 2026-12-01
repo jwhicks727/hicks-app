@@ -120,7 +120,7 @@ test('the recipe brief asks for each wait in the words, so new recipes time well
 })
 
 // ---- Handed to the phone's own Clock (src/lib/kitchen/phoneTimer.js) ----
-import { isApplePhone, shortcutUrl, timerRoute, noteSent, readSent, SHORTCUT_NAME } from '../src/lib/kitchen/phoneTimer.js'
+import { isApplePhone, shortcutUrl, timerLine, timerRoute, noteSent, readSent, SHORTCUT_NAME, PHONE_SETUP } from '../src/lib/kitchen/phoneTimer.js'
 
 const IPHONE = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', maxTouchPoints: 5 }
 const IPAD = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', maxTouchPoints: 5 }
@@ -131,17 +131,23 @@ test('an iPhone or iPad hands its timers to the phone’s Clock once the shortcu
   assert.ok(isApplePhone(IPHONE)); assert.ok(isApplePhone(IPAD))
   assert.ok(!isApplePhone(MAC)); assert.ok(!isApplePhone(ANDROID)); assert.ok(!isApplePhone(null))
   assert.equal(timerRoute({}, IPHONE), 'setup') // shows how to make the shortcut first
-  assert.equal(timerRoute({ phoneTimer: true }, IPHONE), 'phone')
+  assert.equal(timerRoute({ phoneTimer: PHONE_SETUP }, IPHONE), 'phone')
+  assert.equal(timerRoute({ phoneTimer: true }, IPHONE), 'setup') // the first shortcut took minutes only: make it again
   assert.equal(timerRoute({ phoneTimer: false }, IPHONE), 'app') // chose the app's own on this phone
-  assert.equal(timerRoute({ phoneTimer: true }, ANDROID), 'app')
+  assert.equal(timerRoute({ phoneTimer: PHONE_SETUP }, ANDROID), 'app')
   assert.equal(timerRoute({}, MAC), 'app')
 })
 
-test('the shortcut is given only the whole minutes', () => {
+test('the shortcut is given the timer’s name and whole minutes, the minutes its only number', () => {
   assert.equal(SHORTCUT_NAME, 'Team Hicks Timer')
-  assert.equal(shortcutUrl(20), 'shortcuts://run-shortcut?name=Team%20Hicks%20Timer&input=text&text=20')
-  assert.equal(shortcutUrl(7.5), 'shortcuts://run-shortcut?name=Team%20Hicks%20Timer&input=text&text=8')
-  assert.equal(shortcutUrl(0), 'shortcuts://run-shortcut?name=Team%20Hicks%20Timer&input=text&text=1')
+  assert.equal(timerLine(20, 'Roast'), 'Roast · 20 min')
+  assert.equal(timerLine(7.5, 'Cook after turning'), 'Cook after turning · 8 min')
+  assert.equal(timerLine(0, ''), '1 min')
+  assert.equal(timerLine(10, 'Add 2 tbsp butter'), 'Add tbsp butter · 10 min') // Get Numbers from Input must find only the minutes
+  assert.equal(timerLine(5, 'Simmer ½'), 'Simmer · 5 min')
+  assert.ok(timerLine(5, 'x'.repeat(80)).length <= 48)
+  assert.equal(shortcutUrl(20, 'Roast'), 'shortcuts://run-shortcut?name=Team%20Hicks%20Timer&input=text&text=Roast%20%C2%B7%2020%20min')
+  for (const label of ['Roast', 'Sear, first side', 'Add 2 tbsp butter', '']) assert.deepEqual(timerLine(12, label).match(/\d+/g), ['12'])
 })
 
 test('what went to the phone is noted on this device only, one note a timer, and let go after two hours', () => {
@@ -160,10 +166,11 @@ test('what went to the phone is noted on this device only, one note a timer, and
 
 test('a step’s timer on a set-up iPhone is a link to the shortcut; before that it shows how to make it; Settings has it too', () => {
   const ui = read('src/kitchen/Timers.jsx'), setup = read('src/kitchen/PhoneTimer.jsx'), settings = read('src/consoles/Settings.jsx')
-  assert.match(ui, /route === 'phone'[\s\S]*<a className=\{'kt-start'[^>]*href=\{shortcutUrl\(t\.minutes\)\}/)
+  assert.match(ui, /route === 'phone'[\s\S]*<a className=\{'kt-start'[^>]*href=\{shortcutUrl\(t\.minutes, t\.label\)\}/)
   assert.match(ui, /route === 'setup' \? setAsking/)
-  assert.match(setup, /href=\{shortcutUrl\(1\)\}/) // the one-minute try
-  assert.match(setup, /The app sends only the minutes/)
+  assert.match(setup, /href=\{shortcutUrl\(1, 'Team Hicks test'\)\}/) // the one-minute try
+  assert.match(setup, /Get Numbers from Input/)
+  assert.match(setup, /The app sends the timer’s name and minutes/)
   assert.match(settings, /isApplePhone\(\) && \(\s*<Card[^>]*label="Kitchen timers"[\s\S]*?<PhoneTimerSetup \/>/)
 })
 

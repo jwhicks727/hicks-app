@@ -14,16 +14,18 @@ waits that follow one another, to chain, offering the next when one is stopped; 
 timers to carry their names.
 
 - **On an iPhone or iPad a tap hands the timer to the Clock** through a shortcut each phone makes once,
-  **Team Hicks Timer**: the Clock's Start Timer, for the minutes it's given (`src/lib/kitchen/phoneTimer.js`;
-  `shortcuts://run-shortcut`). An iPhone gives a web page no other way to start its Clock. Settings ›
-  Kitchen timers, and the first tap on a timer, show the five steps and a 1-minute try; only after "Yes, it
-  started" do timers go there. The app sends only the minutes. Someone can choose the app's own timer on
+  **Team Hicks Timer** (`src/lib/kitchen/phoneTimer.js`; `shortcuts://run-shortcut`). An iPhone gives a web
+  page no other way to start its Clock. Settings › Kitchen timers, and the first tap on a timer, show the
+  steps and a 1-minute try; only after "Yes, it started" do timers go there. Someone can choose the app's own timer on
   their phone instead. A computer or an Android phone keeps the app's own (the 2026-11-21 entry): a web
   page there can't start the phone's timer either.
-- **No names on the Clock's timers**: its Start Timer action takes no label (Apple's forums, through
-  iOS 26). The names stay in the app instead. A strip above the tab bar lists what's on the phone with
-  the time left, to match against the Clock's countdowns, and each step says when its timer will be done.
-  If Apple adds a label, the shortcut can be given one.
+- **Each timer goes with its name**: the shortcut is given one line, "Roast · 20 min" (the name loses any
+  digits, so the minutes are its only number). Get Numbers from Input takes the minutes for Start Timer,
+  and the whole line goes to Start Timer's Label. The Clock labels timers (Jason's screenshot), but
+  Apple's forums, through iOS 26, say the Shortcuts action has no Label field, so the setup says to skip
+  that step if it isn't there. Unverified which it is on our phones. Either way the app keeps the names:
+  a strip above the tab bar lists what's on the phone with the time left, and each step says when its
+  timer will be done. A phone set up with the first, minutes-only steps is asked to make it again.
 - **A turn halfway, "turning once" or "3 minutes per side" is two timers**, one to the turn and one after
   it (an odd minute goes to the second half; a wait too short to halve stays one).
 - **Chains**: the halves, the sides, and waits that follow one another in a step are chained (`then` in
