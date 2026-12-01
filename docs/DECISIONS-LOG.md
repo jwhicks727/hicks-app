@@ -6,6 +6,17 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-01 — Every command for Jason starts on the right branch
+
+Jason ran the line for a migration, and `git pull` updated the branch his clone was left on (an older one, already
+merged), not `main`, where the renamed file was, so the copy failed. He asked: "Always get me on the right clone before
+giving me code to run." Every line Jason is given now starts with
+`cd C:\Users\Admin\projects\hicks-app-clone; git checkout <branch>; git pull`: `main` for merged work, else the
+branch the work is on, named in the line (CLAUDE.md, "The database (Supabase)"). The migration line always carried the
+`cd`; it now carries the checkout too, as the Supabase CLI commands already did.
+
+---
+
 ## 2026-12-01 — The weather's backup steps aside quickly, and the parts of a screen ask once
 
 The morning after the rain amounts went in, Home showed no inches and Our places only dashes: the card said

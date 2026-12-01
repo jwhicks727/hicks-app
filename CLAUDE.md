@@ -423,14 +423,22 @@ licence nobody wrote down.
   (`yyyymmddhhmmss_short_description.sql`), run once in order (docs/DATABASE.md).
   Never edit one that has run; fix it with a new one.
   `tests/migrations.test.mjs` checks the rules below.
+- **Every command Jason is given puts his clone on the right branch first**
+  (Jason, 2026-12-01): his clone is often left on an older branch, and a bare
+  `git pull` updates that branch, not the one holding the file. So any line he
+  runs (a migration, a deploy, a script, a test) starts with
+  `cd C:\Users\Admin\projects\hicks-app-clone; git checkout <branch>; git pull`:
+  `main` for merged work, else the branch the work is on, named in the line,
+  never left for him to work out.
 - **Giving Jason a migration to run** (Jason's preference, 2026-11-01): one
-  PowerShell line that copies the file to the clipboard, starting with the
-  `cd`, then the dashboard steps one at a time. Say what the SQL does in a
+  PowerShell line that switches to the right branch and copies the file to the
+  clipboard, then the dashboard steps one at a time. Say what the SQL does in a
   sentence first, and that it runs once (a second run errors with "already
   exists"):
-  `cd C:\Users\Admin\projects\hicks-app-clone; git pull; Get-Content supabase\migrations\<file>.sql -Raw | Set-Clipboard`
-  then Supabase dashboard → SQL Editor → new query → paste → Run, and what
-  "Success" looks like. Never ask him to open or copy the file by hand.
+  `cd C:\Users\Admin\projects\hicks-app-clone; git checkout main; git pull; Get-Content supabase\migrations\<file>.sql -Raw | Set-Clipboard`
+  (the branch, not `main`, when the migration isn't merged yet), then Supabase
+  dashboard → SQL Editor → new query → paste → Run, and what "Success" looks
+  like. Never ask him to open or copy the file by hand.
 - **Check the Supabase account before any CLI command** (2026-11-08): Jason's
   machine is often logged into the SOAR school account, which sees only SOAR's
   project and is refused (403) on this one; this app's database is a separate
@@ -441,8 +449,8 @@ licence nobody wrote down.
   the fix before the command: a token for the Hicks account in that one
   window (`$env:SUPABASE_ACCESS_TOKEN = "..."`, made at
   supabase.com/dashboard/account/tokens, never pasted into chat), or
-  `npx supabase logout` then `login`. Give the branch switch too, since he
-  works on several branches: `cd C:\Users\Admin\projects\hicks-app-clone; git checkout main; git pull`
+  `npx supabase logout` then `login`. Give the branch switch too (the rule
+  above): `cd C:\Users\Admin\projects\hicks-app-clone; git checkout main; git pull`
   before a deploy of merged work, and `git checkout <his branch>` after.
 - New tables are not exposed automatically: each migration grants its
   tables to `authenticated`, never to `anon`, and switches on row-level
