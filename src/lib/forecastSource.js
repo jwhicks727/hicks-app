@@ -7,11 +7,36 @@
 //    forecast (src/lib/nws.js; the United States only, less detail).
 // Every request has a timeout: a request that just hangs used to leave the
 // weather card on "Looking at the sky…" for good.
+// The backup is kept only a couple of minutes and never replaces the last good
+// full forecast on the device, and parts of a screen that ask together share one
+// request (`shared`): Home alone has six parts that read the forecast.
 
-import { forecastUrl } from './weather.js'
+import { forecastUrl, placesNowUrl } from './weather.js'
 import { nwsPointUrl, hourlyUrlFrom, nwsToForecast } from './nws.js'
 
 export const TIMEOUT_MS = 8000
+/** Open-Meteo's forecast is kept a quarter hour; the backup's two minutes, so the full one (rain amounts, the days gone by) is back as soon as Open-Meteo answers. */
+export const KEEP_MS = 15 * 60 * 1000, BACKUP_MS = 2 * 60 * 1000
+export const keepFor = (source) => (source === 'nws' ? BACKUP_MS : KEEP_MS)
+/** How long the last good home forecast may stand in when nothing answers. */
+export const STALE_MS = 6 * 60 * 60 * 1000
+
+/**
+ * The copy to keep as the last good forecast, from what is kept ({ at, json, source } or null) and what just came
+ * (`got`): Open-Meteo's answer always; the backup's only when no Open-Meteo copy younger than `staleMs` is kept, so
+ * one slow moment never throws the full forecast away.
+ */
+export function lastToKeep(kept, got, now = Date.now(), staleMs = STALE_MS) {
+  if (!got || got.source !== 'nws') return got
+  const full = kept && kept.json && kept.source !== 'nws' && now - kept.at < staleMs
+  return full ? kept : got
+}
+
+/** One request at a time for each key: whoever asks while it's under way gets the same answer. `map` holds them. */
+export function shared(map, key, start) {
+  if (!map.has(key)) map.set(key, Promise.resolve().then(start).finally(() => map.delete(key)))
+  return map.get(key)
+}
 
 /** fetch + json, failing with a plain Error after `timeout` ms, on a bad status, or on an answer that isn't JSON. */
 export async function getJson(url, { timeout = TIMEOUT_MS, headers, fetchFn = (...a) => fetch(...a) } = {}) {
@@ -66,4 +91,34 @@ export async function loadForecast(point, { past = 0, days = 7, backup = true, .
     if (!isForecast(json)) throw new Error('not a forecast')
     return { json, source: 'nws' }
   } catch { throw first }
+}
+
+/** Does this look like Open-Meteo's answer for `n` points (a list, or one object for one point)? */
+export function isPlacesNow(j, n) {
+  const list = Array.isArray(j) ? j : j ? [j] : []
+  return list.length === n && list.every((x) => x && x.current && typeof x.current.temperature_2m === 'number')
+}
+
+/** The backup asks once per place, so it serves a handful of places, never a whole map's worth. */
+export const PLACES_BACKUP_MAX = 4
+
+/**
+ * Right now at several points ({ lat, lng }): { json, source }. Open-Meteo answers them all in one request; when it
+ * can't, each point's Weather Service forecast (for at most PLACES_BACKUP_MAX points), in Open-Meteo's shape so
+ * shapePlacesNow reads either, a point the Weather Service couldn't answer left empty. Throws when neither answers.
+ */
+export async function loadPlacesNow(points, opts = {}) {
+  let first
+  try {
+    const json = await getJson(placesNowUrl(points), opts)
+    if (!isPlacesNow(json, points.length)) throw new Error('not a forecast')
+    return { json, source: 'open-meteo' }
+  } catch (e) { first = e }
+  if (!points.length || points.length > PLACES_BACKUP_MAX) throw first
+  const got = await Promise.allSettled(points.map(async (p) => {
+    const g = await nwsForecast({ lat: p.lat, lng: p.lng, tz: 'auto' }, opts)
+    return nwsToForecast(g.json, { lat: p.lat, lng: p.lng, tz: g.tz })
+  }))
+  if (!got.some((r) => r.status === 'fulfilled')) throw first
+  return { json: got.map((r) => (r.status === 'fulfilled' ? r.value : null)), source: 'nws' }
 }

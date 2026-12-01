@@ -42,7 +42,7 @@ export function SourceNote({ forecast, stale }) {
     const mins = Math.max(1, Math.round((Date.now() - stale) / 60000))
     return <p className="wx-source muted" role="status">No forecast could be reached just now, so this is the last one we had, from {mins < 90 ? `${mins} minutes` : `${Math.round(mins / 60)} hours`} ago. It tries again every minute.</p>
   }
-  if (forecast && forecast.source === 'nws') return <p className="wx-source muted" role="status">Open-Meteo isn’t answering, so this is the National Weather Service’s forecast: a week ahead, without UV, rain amounts or the days gone by.</p>
+  if (forecast && forecast.source === 'nws') return <p className="wx-source muted" role="status">Open-Meteo isn’t answering, so this is the National Weather Service’s forecast: a week ahead, without UV, rain amounts or the days gone by. It asks Open-Meteo again every couple of minutes.</p>
   return null
 }
 

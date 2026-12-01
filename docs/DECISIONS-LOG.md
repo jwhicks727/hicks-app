@@ -6,6 +6,28 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-01 — The weather's backup steps aside quickly, and the parts of a screen ask once
+
+The morning after the rain amounts went in, Home showed no inches and Our places only dashes: the card said
+"Open-Meteo isn't answering", so it was on the Weather Service's backup, which has no rain amounts, and Our places had
+no backup at all. Whether Open-Meteo was down or refusing the house's address (its free tier counts calls by address,
+and a big request counts as several) couldn't be checked from the build machine, whose network refuses the host.
+What the code showed:
+
+- **The backup stuck.** A Weather Service answer was kept a quarter hour like a full one, and it replaced the last good
+  Open-Meteo copy on the phone. It is now kept two minutes (`keepFor`), so the full forecast is back within a couple of
+  minutes of Open-Meteo answering, and it never replaces a full copy from the last six hours (`lastToKeep`). The card
+  says it is trying Open-Meteo again.
+- **Home asked six times.** Six parts of Home read the forecast (the weather card, Our places, the garden, the sunset and
+  the season's shows), and on a fresh open each sent the full three-weeks-back, sixteen-days-ahead request at once. Now
+  whatever asks for the same thing while a request is under way shares it (`shared`): the forecast, the alerts, the air,
+  a day's weather and the forecasts away from home.
+- **Our places has the backup too** (`loadPlacesNow`): when Open-Meteo can't answer, each school's weather comes from the
+  Weather Service and the card says so. It asks per place, so only a handful of places use it (`PLACES_BACKUP_MAX`, 4),
+  never the map's whole list.
+
+---
+
 ## 2026-12-01 — The family challenges climb a ladder, start small and welcome us back
 
 Jason found the challenges too hard: "we just aren't that good yet". Even the easy ones asked every one of us to
