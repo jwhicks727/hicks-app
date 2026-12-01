@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { nwsToForecast, codeFromWords, windMph, hourlyUrlFrom, feelsLike } from '../src/lib/nws.js'
-import { getJson, loadForecast, isForecast } from '../src/lib/forecastSource.js'
-import { shapeForecast } from '../src/lib/weather.js'
+import { getJson, loadForecast, isForecast, keepFor, lastToKeep, shared, loadPlacesNow, isPlacesNow, KEEP_MS, BACKUP_MS, STALE_MS, PLACES_BACKUP_MAX } from '../src/lib/forecastSource.js'
+import { shapeForecast, shapePlacesNow } from '../src/lib/weather.js'
 import { HOME_TOWN } from '../src/lib/sky.js'
 
 // Shaped like the Weather Service's /gridpoints/.../forecast/hourly answer, cut down: 40 hours from 1 PM.
@@ -105,4 +105,66 @@ test('a place away, whose zone Open-Meteo would work out, takes the Weather Serv
   }
   const r = await loadForecast({ lat: 33.4, lng: -112.07, tz: 'auto' }, { fetchFn: f })
   assert.equal(r.source, 'nws'); assert.equal(r.json.timezone, 'America/Phoenix')
+})
+
+test('the backup is kept two minutes, Open-Meteo a quarter hour, so the full forecast comes back soon', () => {
+  assert.equal(keepFor('nws'), BACKUP_MS); assert.equal(keepFor('open-meteo'), KEEP_MS); assert.equal(keepFor(undefined), KEEP_MS)
+  assert.ok(BACKUP_MS <= 2 * 60 * 1000 && KEEP_MS === 15 * 60 * 1000)
+})
+
+test('a backup answer never replaces the last good Open-Meteo forecast on the device', () => {
+  const now = 1_000_000_000
+  const full = { at: now - 60 * 60 * 1000, source: 'open-meteo', json: { a: 1 } }
+  const backup = { at: now, source: 'nws', json: { b: 1 } }
+  const fresh = { at: now, source: 'open-meteo', json: { c: 1 } }
+  assert.equal(lastToKeep(full, backup, now), full, 'an hour-old full forecast stays')
+  assert.equal(lastToKeep(full, fresh, now), fresh, 'a new full forecast always replaces it')
+  assert.equal(lastToKeep(null, backup, now), backup, 'with nothing kept, the backup is better than nothing')
+  assert.equal(lastToKeep({ ...full, at: now - STALE_MS - 1 }, backup, now), backup, 'too old to stand in: the backup takes its place')
+  assert.equal(lastToKeep({ ...backup, at: now - 1000 }, backup, now), backup)
+})
+
+test('parts that ask together share one request, and the next ask after it settles starts a new one', async () => {
+  const map = new Map()
+  let calls = 0, open
+  const start = () => { calls++; return new Promise((r) => { open = r }) }
+  const a = shared(map, 'home', start), b = shared(map, 'home', start), c = shared(map, 'away', async () => { calls++; return 'there' })
+  assert.equal(a, b); assert.equal(await c, 'there')
+  await Promise.resolve(); open('here')
+  assert.deepEqual([await a, await b, calls], ['here', 'here', 2])
+  assert.equal(map.size, 0)
+  await shared(map, 'home', async () => { calls++; return 'again' }); assert.equal(calls, 3)
+  // A failure is shared too, and isn't kept
+  await assert.rejects(shared(map, 'x', async () => { throw new Error('down') }), /down/); assert.equal(map.size, 0)
+})
+
+test('our places: Open-Meteo for them all, else each school from the Weather Service, said as such', async () => {
+  const pts = [{ lat: 34.11, lng: -117.31 }, { lat: 34.12, lng: -117.32 }, { lat: 34.13, lng: -117.33 }]
+  const om = [0, 1, 2].map((i) => ({ current: { temperature_2m: 60 + i, weather_code: 0, is_day: 1 }, daily: { temperature_2m_max: [70], temperature_2m_min: [50], sunrise: ['2026-12-01T06:40'], sunset: ['2026-12-01T16:43'], precipitation_probability_max: [10] } }))
+  assert.ok(isPlacesNow(om, 3)); assert.equal(isPlacesNow(om, 2), false); assert.equal(isPlacesNow({ error: true }, 1), false)
+  let r = await loadPlacesNow(pts, { fetchFn: async () => reply(om) })
+  assert.equal(r.source, 'open-meteo')
+
+  const asked = []
+  const down = async (url) => {
+    asked.push(url)
+    if (url.startsWith('https://api.open-meteo.com')) return reply({ error: true, reason: 'limit' }, false, 429)
+    if (url.includes('/points/34.1300')) throw new Error('no answer for this one')
+    if (url.includes('/points/')) return reply({ properties: { forecastHourly: 'https://api.weather.gov/gridpoints/SGX/5,5/forecast/hourly', timeZone: 'America/Los_Angeles' } })
+    return reply(nws)
+  }
+  r = await loadPlacesNow(pts, { fetchFn: down })
+  assert.equal(r.source, 'nws'); assert.equal(r.json.length, 3); assert.equal(r.json[2], null, 'one the Weather Service could not answer is left empty')
+  const slugs = pts.map((p, i) => ({ ...p, slug: 's' + i }))
+  const w = shapePlacesNow(r.json, slugs)
+  assert.deepEqual(Object.keys(w), ['s0', 's1'])
+  assert.equal(typeof w.s0.temp, 'number'); assert.ok(w.s0.sunrise && w.s0.words)
+
+  // A whole map's worth is never asked of the Weather Service one by one
+  const many = Array.from({ length: PLACES_BACKUP_MAX + 1 }, (_, i) => ({ lat: 33 + i / 10, lng: -117 }))
+  asked.length = 0
+  await assert.rejects(loadPlacesNow(many, { fetchFn: down }), /429/)
+  assert.equal(asked.length, 1)
+  // Neither answering is an error, Open-Meteo's
+  await assert.rejects(loadPlacesNow([{ lat: 35.5, lng: -118.5 }], { fetchFn: async () => reply({}, false, 503) }), /503/)
 })

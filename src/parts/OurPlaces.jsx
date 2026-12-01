@@ -129,6 +129,7 @@ export default function OurPlaces({ className = 'span-3' }) {
           )
         })}
       </ul>
+      {places.some((p) => wx[p.slug] && wx[p.slug].source === 'nws') && <p className="wx-source muted" role="status">Open-Meteo isn’t answering, so the schools’ weather is the National Weather Service’s for now. It asks Open-Meteo again every couple of minutes.</p>}
       {flag && <RecessChip flag={flag} aqi={air.air} who="Recess now" />}
       {merged.length > 0 && (
         <ul className="wx-alerts">

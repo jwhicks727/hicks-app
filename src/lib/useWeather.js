@@ -1,35 +1,43 @@
 import { useEffect, useState } from 'react'
-import { forecastUrl, alertsUrl, shapeForecast, shapeAlerts, placeNowUrl, shapePlaceNow, placesNowUrl, shapePlacesNow, shapeTimeline, archiveUrl, airUrl, shapeAir, PAST_DAYS, AHEAD_DAYS } from './weather.js'
+import { forecastUrl, alertsUrl, shapeForecast, shapeAlerts, placeNowUrl, shapePlaceNow, shapePlacesNow, shapeTimeline, archiveUrl, airUrl, shapeAir, PAST_DAYS, AHEAD_DAYS } from './weather.js'
 import { HOME_TOWN } from './sky.js'
-import { loadForecast, getJson } from './forecastSource.js'
+import { loadForecast, loadPlacesNow, getJson, KEEP_MS, BACKUP_MS, STALE_MS, keepFor, lastToKeep, shared } from './forecastSource.js'
 
-const KEEP_MS = 15 * 60 * 1000 // the forecast changes hourly; asking every quarter hour is plenty
+// The forecast changes hourly: Open-Meteo's is kept a quarter hour (KEEP_MS), the Weather Service's backup two minutes
 const KEY = 'teamhicks.weather.v2' // v2: three weeks back and sixteen days ahead, with rain, inches and wind on every hour
 const localIso = () => new Intl.DateTimeFormat('sv-SE', { timeZone: HOME_TOWN.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date()).replace(' ', 'T')
 
-const LAST_KEY = 'teamhicks.weather.last.v1' // the last good home forecast, kept on the device for a few hours
-const STALE_MS = 6 * 60 * 60 * 1000
+const LAST_KEY = 'teamhicks.weather.last.v1' // the last good home forecast, kept on the device for a few hours (STALE_MS)
 const RETRY_MS = 60 * 1000 // after a failure, try again in a minute rather than waiting a quarter hour
 
 const readLast = () => { try { const k = JSON.parse(localStorage.getItem(LAST_KEY)); return k && k.json && Date.now() - k.at < STALE_MS ? k : null } catch { return null } }
+const asking = new Map() // requests under way, shared by every part that asks at the same time (`shared`)
 
-/** The home forecast: { json, source, at }, from this tab's keeping, else Open-Meteo, else the Weather Service. Throws if neither answers. */
-async function load() {
-  try { const kept = JSON.parse(sessionStorage.getItem(KEY)); if (kept && kept.json && Date.now() - kept.at < KEEP_MS) return kept } catch { /* nothing kept */ }
-  const got = await loadForecast(HOME_TOWN, { past: PAST_DAYS, days: AHEAD_DAYS })
-  const out = { at: Date.now(), json: got.json, source: got.source }
-  try { sessionStorage.setItem(KEY, JSON.stringify(out)) } catch { /* fine */ }
-  try { localStorage.setItem(LAST_KEY, JSON.stringify(out)) } catch { /* fine */ }
-  return out
+/**
+ * The home forecast: { json, source, at }, from this tab's keeping, else Open-Meteo, else the Weather Service.
+ * Throws if neither answers. The six parts of Home that read it share one request; the backup is kept only two
+ * minutes and never replaces the last good Open-Meteo copy (`lastToKeep`).
+ */
+function load() {
+  try { const kept = JSON.parse(sessionStorage.getItem(KEY)); if (kept && kept.json && Date.now() - kept.at < keepFor(kept.source)) return Promise.resolve(kept) } catch { /* nothing kept */ }
+  return shared(asking, KEY, async () => {
+    const got = await loadForecast(HOME_TOWN, { past: PAST_DAYS, days: AHEAD_DAYS })
+    const out = { at: Date.now(), json: got.json, source: got.source }
+    try { sessionStorage.setItem(KEY, JSON.stringify(out)) } catch { /* fine */ }
+    try { localStorage.setItem(LAST_KEY, JSON.stringify(lastToKeep(JSON.parse(localStorage.getItem(LAST_KEY)), out))) } catch { /* fine */ }
+    return out
+  })
 }
 
 /** The Weather Service's alerts at home, kept for a quarter hour. They never hold the forecast up: null if they can't be had. */
 async function loadAlerts() {
   const key = KEY + '.alerts.home'
   try { const k = JSON.parse(sessionStorage.getItem(key)); if (k && Date.now() - k.at < KEEP_MS) return k.json } catch { /* nothing kept */ }
-  const json = await getJson(alertsUrl(), { headers: { Accept: 'application/geo+json' } })
-  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), json })) } catch { /* fine */ }
-  return json
+  return shared(asking, key, async () => {
+    const json = await getJson(alertsUrl(), { headers: { Accept: 'application/geo+json' } })
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), json })) } catch { /* fine */ }
+    return json
+  })
 }
 
 /**
@@ -48,7 +56,7 @@ export function useWeather() {
       return Boolean(last)
     }
     const run = () => {
-      load().then((d) => { if (live) setState((s) => ({ ...s, forecast: shapeForecast(d.json, localIso()), error: null, stale: null })); schedule(KEEP_MS) })
+      load().then((d) => { if (live) setState((s) => ({ ...s, forecast: shapeForecast(d.json, localIso()), error: null, stale: null })); schedule(keepFor(d.source)) })
         .catch(() => {
           if (!live) return
           if (!showLast()) setState((s) => ({ ...s, error: 'The forecast couldn’t be reached just now. Trying again in a minute.' }))
@@ -92,7 +100,9 @@ export function usePlaceWeather(place) {
 /**
  * Right now at many places, in one request: { [slug]: weather }, kept for a
  * quarter hour. Places at the same point (home and a school in one town) are
- * asked once.
+ * asked once. When Open-Meteo can't answer, a handful of places come from the
+ * Weather Service (`loadPlacesNow`), each marked `source: 'nws'` so the screen
+ * can say so, and Open-Meteo is asked again in two minutes.
  */
 export function usePlacesWeather(places) {
   const [state, setState] = useState({})
@@ -108,18 +118,19 @@ export function usePlacesWeather(places) {
       try {
         let kept = null
         try { kept = JSON.parse(sessionStorage.getItem(key)) } catch { /* nothing kept */ }
-        if (!kept || Date.now() - kept.at > KEEP_MS) {
-          kept = { at: Date.now(), json: await getJson(placesNowUrl(points)) }
+        if (!kept || !kept.json || Date.now() - kept.at > keepFor(kept.source)) {
+          const got = await shared(asking, key, () => loadPlacesNow(points))
+          kept = { at: Date.now(), json: got.json, source: got.source }
           try { sessionStorage.setItem(key, JSON.stringify(kept)) } catch { /* fine */ }
         }
         const byPoint = shapePlacesNow(kept.json, points)
         const out = {}
-        for (const p of places) { const w = byPoint[p.lat.toFixed(3) + ',' + p.lng.toFixed(3)]; if (w) out[p.slug] = w }
+        for (const p of places) { const w = byPoint[p.lat.toFixed(3) + ',' + p.lng.toFixed(3)]; if (w) out[p.slug] = { ...w, source: kept.source || 'open-meteo' } }
         if (live) setState(out)
       } catch { if (live) setState({}) }
     }
     run()
-    const t = setInterval(run, KEEP_MS)
+    const t = setInterval(run, BACKUP_MS) // reads what's kept; asks again only once it's due (keepFor)
     return () => { live = false; clearInterval(t) }
   }, [ids]) // eslint-disable-line react-hooks/exhaustive-deps
   return state
@@ -139,7 +150,7 @@ export function usePlaceForecast(place) {
       try {
         let kept = null
         try { kept = JSON.parse(sessionStorage.getItem(key)) } catch { /* nothing kept */ }
-        if (!kept || Date.now() - kept.at > KEEP_MS) {
+        if (!kept || Date.now() - kept.at > keepFor(kept.json && kept.json.source)) {
           const got = await loadForecast({ lat: place.lat, lng: place.lng, tz: place.tz }, { past: 2, days: 7 })
           kept = { at: Date.now(), json: got.json.source ? got.json : { ...got.json, source: got.source } }
           try { sessionStorage.setItem(key, JSON.stringify(kept)) } catch { /* fine */ }
@@ -149,7 +160,7 @@ export function usePlaceForecast(place) {
     }
     setState({ forecast: null, error: null })
     run()
-    const t = setInterval(run, KEEP_MS)
+    const t = setInterval(run, BACKUP_MS) // reads what's kept; asks again only once it's due (keepFor)
     return () => { live = false; clearInterval(t) }
   }, [slug]) // eslint-disable-line react-hooks/exhaustive-deps
   return state
@@ -158,18 +169,22 @@ export function usePlaceForecast(place) {
 const ago = (date, n) => { const [y, m, d] = date.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10) }
 const getKept = async (key, url, ttl = KEEP_MS) => {
   try { const k = JSON.parse(sessionStorage.getItem(key)); if (k && Date.now() - k.at < ttl) return k.json } catch { /* nothing kept */ }
-  const json = await getJson(url)
-  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), json })) } catch { /* fine */ }
-  return json
+  return shared(asking, key, async () => {
+    const json = await getJson(url)
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), json })) } catch { /* fine */ }
+    return json
+  })
 }
 
-/** A forecast (Open-Meteo, else the Weather Service) kept for a quarter hour in this tab; the answer carries its `source`. */
+/** A forecast (Open-Meteo, else the Weather Service) kept in this tab for a quarter hour, the backup two minutes (keepFor); the answer carries its `source`. */
 async function keptForecast(key, point, opts) {
-  try { const k = JSON.parse(sessionStorage.getItem(key)); if (k && k.json && Date.now() - k.at < KEEP_MS) return k.json } catch { /* nothing kept */ }
-  const got = await loadForecast(point, opts)
-  const json = got.json.source ? got.json : { ...got.json, source: got.source }
-  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), json })) } catch { /* fine */ }
-  return json
+  try { const k = JSON.parse(sessionStorage.getItem(key)); if (k && k.json && Date.now() - k.at < keepFor(k.json.source)) return k.json } catch { /* nothing kept */ }
+  return shared(asking, key, async () => {
+    const got = await loadForecast(point, opts)
+    const json = got.json.source ? got.json : { ...got.json, source: got.source }
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), json })) } catch { /* fine */ }
+    return json
+  })
 }
 
 /**
@@ -259,7 +274,7 @@ export function useHereForecast(point) {
       })
       .catch(() => { if (live) setState((s) => ({ ...s, error: 'The weather here couldn’t be reached just now.' })) })
     run()
-    const t = setInterval(run, KEEP_MS)
+    const t = setInterval(run, BACKUP_MS) // reads what's kept; asks again only once it's due (keepFor)
     return () => { live = false; clearInterval(t) }
   }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
   return state

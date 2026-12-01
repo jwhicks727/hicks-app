@@ -6,6 +6,34 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-01 — The weather's backup steps aside quickly, and the parts of a screen ask once
+
+The morning after the rain amounts went in, Home showed no inches and Our places only dashes: the card said
+"Open-Meteo isn't answering", so it was on the Weather Service's backup, which has no rain amounts, and Our places had
+no backup at all. A few minutes later a small request opened on the same phone answered at once, so Open-Meteo was
+up and wasn't refusing the house's address: the likeliest cause is one request that failed (as the phone woke, say),
+unconfirmed, since the build machine's network refuses the host. What the code showed made one failure last:
+
+- **The backup stuck.** A Weather Service answer was kept a quarter hour like a full one, and it replaced the last good
+  Open-Meteo copy on the phone. It is now kept two minutes (`keepFor`), so the full forecast is back within a couple of
+  minutes of Open-Meteo answering, and it never replaces a full copy from the last six hours (`lastToKeep`). The card
+  says it is trying Open-Meteo again.
+- **Home asked six times.** Six parts of Home read the forecast (the weather card, Our places, the garden, the sunset and
+  the season's shows), and on a fresh open each sent the full three-weeks-back, sixteen-days-ahead request at once. Now
+  whatever asks for the same thing while a request is under way shares it (`shared`): the forecast, the alerts, the air,
+  a day's weather and the forecasts away from home.
+- **Our places has the backup too** (`loadPlacesNow`): when Open-Meteo can't answer, each school's weather comes from the
+  Weather Service and the card says so. It asks per place, so only a handful of places use it (`PLACES_BACKUP_MAX`, 4),
+  never the map's whole list.
+
+Two tests had been failing on `main` since that morning's merges, and the Deploy workflow stops at a failing test, so
+nothing new reached the live app. Fixed with this change: two migrations from separate pull requests shared the stamp
+`20261201180000`, so the challenge tiers one, still waiting to be run, is now `20261201180100_challenge_tiers.sql` (its
+SQL unchanged); and Food & Feel's "first noticed today" read the real clock instead of the time it was given
+(`rationale` now takes `now` from `findTriggers`), so its test passed only on November 30.
+
+---
+
 ## 2026-12-01 — The family challenges climb a ladder, start small and welcome us back
 
 Jason found the challenges too hard: "we just aren't that good yet". Even the easy ones asked every one of us to
@@ -45,7 +73,7 @@ build from there, and bounce back after a few weeks away with easy challenges an
   ringed in gold; trophies are bronze, silver or gold by step. Home's ribbon says the step (or Welcome back), and
   in an each-of-us challenge each person's box lights up in their own colour. Admin groups the challenges by step,
   lets a parent move any to another step, and says where we are. Reports adds the step.
-- **The database** (`20261201180000_challenge_tiers.sql`) adds `family_challenges.tier` and `per_day` and lets in
+- **The database** (`20261201180100_challenge_tiers.sql`) adds `family_challenges.tier` and `per_day` and lets in
   the new kinds; `level` stays for rows written before.
 - Fixed on the way: Home's challenge ribbon linked to `/home/lists/challenges`, which isn't a page; it opens the
   family page.
