@@ -32,3 +32,49 @@ export function notes({ words: sayWords = true, n = 70, end = '2026-11-30', seed
   }
   return out.map((e) => ({ ...e, on_date: dayAt(e.at) }))
 }
+
+/**
+ * Made-up notes built to fool a finder: pain in flares (a day-level level that drifts, AR(1)),
+ * dinners batch-cooked and eaten as leftovers for three or four days, three readings a day.
+ * `effect` plants a real trigger: { food, days(i), bump } raises the next day's pain.
+ */
+export function world({ n = 120, end = '2026-11-30', seed = 1, phi = 0.75, leftovers = true, effect = null } = {}) {
+  const extras = ['Salmon', 'Quinoa', 'Spinach', 'Sweet potato', 'Tofu', 'Broccoli', 'Lentils', 'Zucchini', 'Rice noodles', 'Avocado', 'Garlic', 'Lemon', 'Chicken', 'Kale']
+  const r = rng(seed), out = []
+  const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r())
+  let level = 0, batch = null, left = 0
+  const start = addDays(end, -n), bumped = new Set()
+  for (let i = 0; i < n; i++) {
+    const d = addDays(start, i), at = (hm) => instantFor(d, hm)
+    level = phi * level + Math.sqrt(1 - phi * phi) * gauss() * 1.3
+    const pain = () => Math.max(0, Math.min(10, Math.round(3.5 + level + gauss() * 0.8 + (bumped.has(d) ? effect.bump : 0))))
+    out.push({ at: at('07:30'), on_date: d, meal: 'breakfast', foods: ['Oatmeal', 'Chia seeds', 'Almond milk'], pain: null, words: [], body: [], note: null })
+    out.push({ at: at('09:00'), on_date: d, meal: null, foods: [], pain: pain(), words: [], body: [], note: null })
+    out.push({ at: at('12:30'), on_date: d, meal: 'lunch', foods: ['Brown rice', 'Mahi mahi', 'Olive oil'], pain: null, words: [], body: [], note: null })
+    if (!leftovers || left === 0) { batch = [extras[Math.floor(r() * extras.length)], extras[Math.floor(r() * extras.length)]]; left = leftovers ? 3 + Math.floor(r() * 2) : 1 }
+    left--
+    const dinner = [...batch]
+    if (effect && effect.days(i)) { dinner.push(effect.food); bumped.add(addDays(d, 1)) }
+    out.push({ at: at('18:30'), on_date: d, meal: 'dinner', foods: dinner, pain: null, words: [], body: [], note: null })
+    out.push({ at: at('15:00'), on_date: d, meal: null, foods: [], pain: pain(), words: [], body: [], note: null })
+    out.push({ at: at('21:00'), on_date: d, meal: null, foods: [], pain: pain(), words: [], body: [], note: null })
+  }
+  return out.map((e) => ({ ...e, on_date: dayAt(e.at) }))
+}
+
+/**
+ * The app as she'd use it: the finder run every `step` days from day `from` to the end, carrying what
+ * it noticed from one look to the next. Returns the last answer, and every look that raised an alert.
+ */
+export async function followAlong(notes, findTriggers, { end = '2026-11-30', n = 120, from = 14, step = 7 } = {}) {
+  const start = addDays(end, -n)
+  let noticed = {}, confirmed = {}, last = null
+  const alerts = []
+  for (let k = from; k <= n; k += step) {
+    const day = addDays(start, k), cut = Date.parse(instantFor(day, '22:00'))
+    last = findTriggers(notes.filter((e) => Date.parse(e.at) <= cut), { now: cut, noticed, confirmed })
+    noticed = last.noticed; confirmed = last.confirmed
+    if (last.findings.length) alerts.push({ day, ids: last.findings.map((f) => f.id) })
+  }
+  return { last, alerts }
+}

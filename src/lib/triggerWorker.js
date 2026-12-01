@@ -3,6 +3,6 @@
 import { findTriggers } from './triggers.js'
 
 self.onmessage = (e) => {
-  const { id, entries, now } = e.data || {}
-  try { self.postMessage({ id, result: findTriggers(entries || [], { now }) }) } catch (err) { self.postMessage({ id, error: String((err && err.message) || err) }) }
+  const { id, entries, now, noticed, confirmed, recipes } = e.data || {}
+  try { self.postMessage({ id, result: findTriggers(entries || [], { now, noticed, confirmed, recipes }) }) } catch (err) { self.postMessage({ id, error: String((err && err.message) || err) }) }
 }

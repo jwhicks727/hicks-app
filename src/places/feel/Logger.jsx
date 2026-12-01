@@ -4,15 +4,15 @@ import { FoodIcon } from '../../kitchen/FoodIcon.jsx'
 import { iconFor } from '../../lib/kitchen/food.js'
 import {
   buttons, suggest, usuals, splitItems, addItems, hasItem, dropItem, blankEntry, instantFor, hmAt, clockAt, dayAt, mealAt, hourAt,
-  saveWords, painColour, inkOn, PAIN_WORDS, painBand, MEALS, MEAL_NAMES, LIMITS,
+  saveWords, painColour, inkOn, PAIN_WORDS, painBand, MEALS, MEAL_NAMES, LIMITS, TAGS, AMOUNTS, nextAmount, keyOf,
 } from '../../lib/feel.js'
 
 // The form for one moment: what was eaten, how the pain is, or both. Her buttons are learned from
 // what she writes (src/lib/feel.js) and ordered for the hour; typing suggests what she's written
 // before. Half-done, it waits on the device (useDraft) until kept or cancelled.
-const fromEntry = (e) => ({ at: e.at, timeSet: true, meal: e.meal || mealAt(hourAt(e.at)), foods: [...(e.foods || [])], pain: e.pain, words: [...(e.words || [])], body: [...(e.body || [])], note: e.note || '', typing: { foods: '', words: '', body: '' }, noteOpen: Boolean(e.note) })
+const fromEntry = (e) => ({ at: e.at, timeSet: true, meal: e.meal || mealAt(hourAt(e.at)), foods: [...(e.foods || [])], portions: { ...(e.portions || {}) }, pain: e.pain, words: [...(e.words || [])], body: [...(e.body || [])], tags: [...(e.tags || [])], note: e.note || '', typing: { foods: '', words: '', body: '' }, noteOpen: Boolean(e.note) })
 
-export default function Logger({ f, today, date = today, entry = null, onKept, onCancel, startOn = null }) {
+export default function Logger({ f, today, date = today, entry = null, onKept, onCancel, startOn = null, cookbook = [] }) {
   const past = date !== today
   const blank = useMemo(() => (entry ? fromEntry(entry) : { ...(past ? { ...blankEntry(instantFor(date, '12:00')), timeSet: true } : blankEntry()), typing: { foods: '', words: '', body: '' }, noteOpen: false }), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [d, setD, clear] = useDraft(entry ? `feel.edit.${entry.id}` : `feel.new.${past ? date : 'now'}`, blank)
@@ -22,6 +22,15 @@ export default function Logger({ f, today, date = today, entry = null, onKept, o
   const typing = d.typing || { foods: '', words: '', body: '' }
   const setTyping = (field, v) => set({ typing: { ...typing, [field]: v } })
   const toggle = (field, label) => set({ [field]: hasItem(d[field], label) ? dropItem(d[field], label) : addItems(d[field], [label], LIMITS[field][0]) })
+  // How much: a tap on a food in the tray says a lot, then a little, then a normal amount again
+  const portions = d.portions || {}
+  const amountOf = (label) => { const k = Object.keys(portions).find((x) => keyOf(x) === keyOf(label)); return k ? portions[k] : null }
+  const cycle = (label) => {
+    const next = nextAmount(amountOf(label)), rest = Object.fromEntries(Object.entries(portions).filter(([x]) => keyOf(x) !== keyOf(label)))
+    set({ portions: next ? { ...rest, [label]: next } : rest })
+  }
+  const tags = d.tags || []
+  const tag = (k) => set({ tags: tags.includes(k) ? tags.filter((x) => x !== k) : [...tags, k] })
   const addTo = (field, items) => set({ [field]: addItems(d[field], items, LIMITS[field][0]), typing: { ...typing, [field]: '' } })
 
   // With what's typed but not yet added, so nothing written is lost on Keep
@@ -45,8 +54,8 @@ export default function Logger({ f, today, date = today, entry = null, onKept, o
     onKept && onKept(r.row, r.queued)
   }
   const full = form()
-  const has = { food: full.foods.length, feel: (full.pain != null ? 1 : 0) + full.words.length + full.body.length }
-  const nothing = !full.foods.length && full.pain == null && !full.words.length && !full.body.length && !String(d.note || '').trim()
+  const has = { food: full.foods.length, feel: (full.pain != null ? 1 : 0) + full.words.length + full.body.length + (full.tags || []).length }
+  const nothing = !full.foods.length && full.pain == null && !full.words.length && !full.body.length && !(full.tags || []).length && !String(d.note || '').trim()
 
   return (
     <div className="fe-logger">
@@ -62,8 +71,9 @@ export default function Logger({ f, today, date = today, entry = null, onKept, o
           </div>
           <Usuals f={f} meal={d.meal} chosen={d.foods} onAdd={(u) => set({ foods: addItems(d.foods, u.items, LIMITS.foods[0]), meal: u.meal || d.meal })} />
           <Chips field="foods" f={f} meal={d.meal} chosen={d.foods} onToggle={(l) => toggle('foods', l)} />
-          <Own field="foods" f={f} chosen={d.foods} value={typing.foods} onChange={(v) => setTyping('foods', v)} onAdd={(items) => addTo('foods', items)} placeholder="Something else…" label="Something else you ate" />
-          <Tray field="foods" list={d.foods} onRemove={(l) => toggle('foods', l)} />
+          <Own field="foods" f={f} chosen={d.foods} value={typing.foods} onChange={(v) => setTyping('foods', v)} onAdd={(items) => addTo('foods', items)} placeholder="Something else, or a dish from the cookbook…" label="Something else you ate" cookbook={cookbook} />
+          <Tray field="foods" list={d.foods} onRemove={(l) => toggle('foods', l)} amountOf={amountOf} onAmount={cycle} />
+          {d.foods.length > 0 && <p className="muted fe-hint">Tap a food above to say you had a lot or a little.</p>}
         </div>
       ) : (
         <div className="fe-pane" role="tabpanel">
@@ -75,6 +85,11 @@ export default function Logger({ f, today, date = today, entry = null, onKept, o
           <Chips field="body" f={f} chosen={d.body} onToggle={(l) => toggle('body', l)} max={10} />
           <Own field="body" f={f} chosen={d.body} value={typing.body} onChange={(v) => setTyping('body', v)} onAdd={(items) => addTo('body', items)} placeholder="Somewhere else…" label="Somewhere else" />
           <Tray field="words" list={[...d.words, ...d.body]} onRemove={(l) => (hasItem(d.words, l) ? toggle('words', l) : toggle('body', l))} />
+          <h3 className="fe-h">Anything else today?</h3>
+          <div className="fe-chips fe-tags">
+            {TAGS.map(([k, words]) => <button key={k} type="button" className="fe-chip" aria-pressed={tags.includes(k)} onClick={() => tag(k)}><span>{words}</span></button>)}
+          </div>
+          {tags.includes('meds') && <p className="muted fe-hint">The trigger finder leaves out the next few hours of pain readings: medicine hides what food did.</p>}
         </div>
       )}
 
@@ -144,8 +159,16 @@ function Usuals({ f, meal, chosen, onAdd }) {
 }
 
 /** Typing her own: Enter or a comma adds it; what she's written before is suggested as she types. */
-function Own({ field, f, chosen, value, onChange, onAdd, placeholder, label }) {
-  const sugg = useMemo(() => suggest(value, f.entries, field, { prefs: f.prefs, exclude: chosen }), [value, f.entries, f.prefs, field, chosen])
+function Own({ field, f, chosen, value, onChange, onAdd, placeholder, label, cookbook = [] }) {
+  const sugg = useMemo(() => {
+    const mine = suggest(value, f.entries, field, { prefs: f.prefs, exclude: chosen })
+    const q = value.trim().toLowerCase()
+    if (q.length < 2 || !cookbook.length) return mine
+    // Dishes from the family cookbook: the trigger finder counts what's in them
+    const have = new Set([...mine.map((x) => x.key), ...chosen.map(keyOf)])
+    const dishes = cookbook.filter((t) => t.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) && !have.has(keyOf(t))).slice(0, 3).map((t) => ({ key: keyOf(t), label: t, dish: true }))
+    return [...mine.slice(0, 5), ...dishes]
+  }, [value, f.entries, f.prefs, field, chosen, cookbook])
   const commit = (t) => { const items = splitItems(t, LIMITS[field][1]); if (items.length) onAdd(items); else onChange('') }
   return (
     <div className="fe-own">
@@ -159,7 +182,7 @@ function Own({ field, f, chosen, value, onChange, onAdd, placeholder, label }) {
       </div>
       {sugg.length > 0 && (
         <div className="fe-sugg" aria-label="You’ve written before">
-          {sugg.map((s) => <button key={s.key} type="button" className="fe-chip" onClick={() => onAdd([s.label])}>{field === 'foods' && iconFor(s.label) && <FoodIcon name={iconFor(s.label)} size={22} />}<span>{s.label}</span></button>)}
+          {sugg.map((s) => <button key={s.key} type="button" className="fe-chip" onClick={() => onAdd([s.label])}>{field === 'foods' && iconFor(s.label) && <FoodIcon name={iconFor(s.label)} size={22} />}<span>{s.label}</span>{s.dish && <i className="fe-dish">cookbook</i>}</button>)}
         </div>
       )}
     </div>
@@ -167,11 +190,21 @@ function Own({ field, f, chosen, value, onChange, onAdd, placeholder, label }) {
 }
 
 /** What's in this one so far, each with its ✕ (even ones that aren't buttons yet). */
-function Tray({ list, onRemove }) {
+function Tray({ list, onRemove, amountOf = null, onAmount = null }) {
   if (!list.length) return null
   return (
     <ul className="fe-tray" aria-label="In this one">
-      {list.map((l) => <li key={l}><span>{l}</span><button type="button" aria-label={`Take out ${l}`} onClick={() => onRemove(l)}>✕</button></li>)}
+      {list.map((l) => {
+        const a = amountOf ? amountOf(l) : null
+        return (
+          <li key={l} className={a ? 'fe-amt-' + a : ''}>
+            {onAmount
+              ? <button type="button" className="fe-tray-name" aria-label={`${l}: ${a ? AMOUNTS[a] : 'a normal amount'}. Tap to change how much.`} onClick={() => onAmount(l)}>{l}{a && <small>{AMOUNTS[a]}</small>}</button>
+              : <span>{l}</span>}
+            <button type="button" aria-label={`Take out ${l}`} onClick={() => onRemove(l)}>✕</button>
+          </li>
+        )
+      })}
     </ul>
   )
 }

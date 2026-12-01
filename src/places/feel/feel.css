@@ -176,11 +176,61 @@
 @media print {
   body { background: #FFFFFF !important; padding: 0 !important; }
   body * { visibility: hidden !important; }
-  .fe-report, .fe-report * { visibility: visible !important; }
-  .fe-report { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 0 !important; background: #FFFFFF !important; color: #1C1B1A !important; --ink: #1C1B1A; --muted: #4A4038; --line: #D9CDBB; --card: #FFFFFF; }
-  .fe-report::after { display: none; }
+  .fe-printable, .fe-printable * { visibility: visible !important; }
+  .fe-printable { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 0 !important; background: #FFFFFF !important; color: #1C1B1A !important; --ink: #1C1B1A; --muted: #4A4038; --line: #D9CDBB; --card: #FFFFFF; }
+  .fe-printable::after { display: none; }
   .fe-r-table tr { break-inside: avoid; }
 }
+
+/* ---- Amounts, quick notes, the check-in ---- */
+.fe-hint { font-size: 13px; }
+.fe-dish { font-style: normal; font-size: 11px; font-weight: 850; padding: 1px 5px; border-radius: 3px; background: color-mix(in srgb, #F03E2F 18%, var(--card)); color: var(--ink); }
+.fe-tray-name { display: inline-flex; align-items: baseline; gap: 6px; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 750; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.fe-tray-name small { font-size: 12px; font-weight: 850; color: #5F5E24; }
+:root[data-theme="dark"] .fe-tray-name small { color: #D2CC8C; }
+.fe-tray li.fe-amt-lot { background: color-mix(in srgb, #78772F 32%, var(--card)); }
+.fe-tray li.fe-amt-little { background: color-mix(in srgb, #78772F 8%, var(--card)); }
+.fe-tagged { font-size: 13px; font-weight: 750; color: var(--muted); }
+.fe-checkin { align-content: start; }
+.fe-checkin .label .ex { margin-left: auto; }
+.fe-checkin .fe-scale button, .fe-home-check .fe-scale button { min-height: 48px; }
+.fe-home-check { display: grid; gap: 6px; }
+.fe-home-check p { font-weight: 800; }
+.fe-home-check .fe-scale { gap: 2px; }
+.fe-home-check .fe-scale button { font-size: 14px; }
+.fe-today-test { display: grid; gap: 2px; text-decoration: none; color: var(--ink); }
+.fe-today-test small { font-size: 12px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.fe-today-test b { font-family: var(--font-voice); font-weight: 400; font-size: 22px; line-height: 1.25; }
+
+/* ---- Putting it to the test ---- */
+.fe-want p { font-weight: 650; }
+.fe-ideas, .fe-past { list-style: none; margin: 0; padding: 0; display: grid; }
+.fe-ideas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.fe-ideas li:first-child { border-top: 0; }
+.fe-ideas li > span { display: grid; min-width: 0; flex: 1 1 180px; }
+.fe-ideas small, .fe-past span { font-size: 13px; font-weight: 650; color: var(--muted); }
+.fe-past li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); }
+.fe-past li:first-child { border-top: 0; }
+.fe-past p { font-size: 15px; }
+.fe-held { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-control); background: color-mix(in srgb, #F2C14E 18%, var(--card)); }
+.fe-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 3px; }
+.fe-strip li { position: relative; height: 34px; border-radius: 3px; display: grid; place-items: center; font-weight: 900; font-size: 12px; line-height: 1; letter-spacing: -.05em; }
+.fe-s-with { background: color-mix(in srgb, #B4593A 55%, var(--card)); color: var(--ink); }
+.fe-s-rest { background: color-mix(in srgb, #B4593A 18%, var(--card)); }
+.fe-s-without { background: color-mix(in srgb, #4F9D8F 30%, var(--card)); }
+.fe-s-today { box-shadow: 0 0 0 2px var(--ink); }
+.fe-strip i { position: absolute; right: 2px; bottom: 1px; font-style: normal; font-size: 10px; font-weight: 900; }
+.fe-s-slip i { color: #A33A1C; }
+:root[data-theme="dark"] .fe-s-slip i { color: #F08A7A; }
+.fe-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.fe-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-left: 6px; }
+.fe-legend i:first-child { margin-left: 0; }
+.fe-plan-text { margin: 0; padding: 12px; border-radius: var(--r-control); background: color-mix(in srgb, var(--ink) 5%, var(--card)); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fe-rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fe-rounds li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; align-items: baseline; gap: 4px 8px; font-weight: 750; }
+.fe-rounds b { font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1; border-bottom: 4px solid var(--pc); white-space: nowrap; }
+.fe-rounds small { font-size: 12px; color: var(--muted); }
+.fe-nudge { padding: 10px 12px; border-radius: var(--r-control); background: color-mix(in srgb, #6A7FA8 16%, var(--card)); font-weight: 700; }
 
 /* ---- A minute to breathe ---- */
 .fe-breathe { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 14px; padding: max(24px, env(safe-area-inset-top, 0px)) 20px max(24px, env(safe-area-inset-bottom, 0px)); color: #FFF8EE; text-align: center;
@@ -214,3 +264,7 @@ html[data-motion="less"] .fe-scale button[aria-checked="true"] { transform: none
   .fe-scale { gap: 2px; }
   .fe-scale button { font-size: 15px; }
 }
+
+/* A button that can't be pressed yet looks it */
+.fe-logger .btn:disabled, .fe-want .btn:disabled, .fe-ideas .btn:disabled, .fe-own-row .btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.fe-logger .btn:disabled:active, .fe-want .btn:disabled:active { transform: none; }

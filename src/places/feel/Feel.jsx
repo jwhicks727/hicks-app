@@ -6,15 +6,16 @@ import { Link } from '../../shell/Link.jsx'
 import { Head, TINT, PRIVATE } from './shared.jsx'
 import { useSession } from '../../lib/auth.js'
 import { useFamily } from '../../lib/useCalendar.js'
-import { useFeel, useTriggers } from '../../lib/useFeel.js'
+import { useFeel, useTriggers, useFeelRecipes } from '../../lib/useFeel.js'
 import { navigate } from '../../lib/router.js'
 import { addDays } from '../../lib/cal/dates.js'
 import { FoodIcon } from '../../kitchen/FoodIcon.jsx'
 import { iconFor } from '../../lib/kitchen/food.js'
-import { onDay, summary, week, gentleNews, gentleDays, kindWord, longDay, shortDay, dayAt, clockAt, hourAt, painColour, inkOn, MEAL_NAMES, PAIN_WORDS } from '../../lib/feel.js'
-import { testStatus } from '../../lib/triggers.js'
+import { onDay, summary, week, gentleNews, gentleDays, kindWord, longDay, shortDay, dayAt, clockAt, hourAt, painColour, inkOn, checkInDue, MEAL_NAMES, PAIN_WORDS, AMOUNTS, TAG_WORDS } from '../../lib/feel.js'
+import { planStatus, stepWords } from '../../lib/feelTests.js'
 import Logger from './Logger.jsx'
-import Patterns, { TestCard, headline } from './Patterns.jsx'
+import Patterns, { headline } from './Patterns.jsx'
+import Tests from './Tests.jsx'
 import Report from './Report.jsx'
 import Buttons from './Buttons.jsx'
 import Breathe from './Breathe.jsx'
@@ -25,6 +26,7 @@ import './feel.css'
 // /feel/patterns         what the trigger finder has found, with why, and what it's watching
 // /feel/report           for the doctor: a stretch of days, ready to print
 // /feel/buttons          your buttons: take one away, bring one back, add your own
+// /feel/tests            put a food to the test: rounds with and without, the plan to hand over, what it showed
 // /feel/breathe          a minute to breathe, over one of Laurie's paintings
 // Only its keeper can read Food & Feel: the database returns no one else's rows, and
 // nothing in it is sent to Claude or anywhere else.
@@ -36,8 +38,16 @@ export default function Feel({ rest = [] }) {
   const email = session && session.user.email ? session.user.email.toLowerCase() : null
   const me = email ? family.members.find((m) => (m.email || '').toLowerCase() === email) : null
   const f = useFeel(session, me)
-  const found = useTriggers(f.entries, f.loaded)
+  const cookbook = useFeelRecipes(session)
+  const found = useTriggers(f.entries, f.loaded, { noticed: f.prefs.noticed || {}, confirmed: f.prefs.confirmed || {}, recipes: cookbook.map })
   const today = dayAt(Date.now())
+
+  // What the finder noticed and confirmed is kept (her own row), so "noticed, then held up since" spans visits
+  useEffect(() => {
+    if (!found || !found.ready || !f.loaded || !f.hasPrefs) return
+    const same = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {})
+    if (!same(found.noticed, f.prefs.noticed) || !same(found.confirmed, f.prefs.confirmed)) f.savePrefs({ noticed: found.noticed, confirmed: found.confirmed })
+  }, [found]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keeping one makes its settings row, so Home's door appears for its keeper
   useEffect(() => {
@@ -60,16 +70,17 @@ export default function Feel({ rest = [] }) {
       </>
     )
   }
-  const props = { f, me, today, found }
+  const props = { f, me, today, found, cookbook: cookbook.titles }
   if (DAY.test(rest[0] || '')) return <DayPage date={rest[0]} {...props} />
   if (rest[0] === 'patterns') return <Patterns {...props} />
   if (rest[0] === 'report') return <Report {...props} />
   if (rest[0] === 'buttons') return <Buttons {...props} />
+  if (rest[0] === 'tests') return <Tests {...props} />
   if (rest[0] === 'breathe') return <Breathe />
   return <FeelHome {...props} />
 }
 
-function FeelHome({ f, me, today, found }) {
+function FeelHome({ f, me, today, found, cookbook }) {
   const [kept, setKept] = useState(null) // the last one kept, for its toast and Undo
   const [hard, setHard] = useState(false)
   const [open, setOpen] = useState(null)
@@ -79,7 +90,9 @@ function FeelHome({ f, me, today, found }) {
   const gentle = useMemo(() => gentleNews(f.entries, today), [f.entries, today])
   const seen = new Set(f.prefs.seen || [])
   const fresh = found && found.ready ? found.findings.filter((x) => !seen.has(x.id)) : []
-  const test = f.prefs.test ? testStatus(f.prefs.test, f.entries) : null
+  const plan = f.prefs.test && f.prefs.test.days ? f.prefs.test : null
+  const test = plan ? planStatus(plan, f.entries, today) : null
+  const due = f.loaded ? checkInDue(f.entries) : null
   const eyebrow = [longDay(today), s.meals ? `${s.meals} ${s.meals === 1 ? 'meal' : 'meals'} kept` : null, s.readings ? `pain ${s.pains.join(' → ')}` : null].filter(Boolean).join(' · ')
   return (
     <>
@@ -91,9 +104,16 @@ function FeelHome({ f, me, today, found }) {
         </Link>
       )}
       {gentle && <Gentle news={gentle} />}
-      {test && <TestCard f={f} test={test} today={today} className="span-6" />}
+      {due && <CheckIn f={f} slot={due} onKept={(row) => setKept({ row })} />}
+      {test && test.phase !== 'done' && (
+        <Link to="/feel/tests" className="card span-6 fe-today-test" style={{ '--tint': '#B4593A' }}>
+          <small>{test.phase === 'ahead' ? `The ${plan.label.toLowerCase()} test starts ${test.startsIn === 1 ? 'tomorrow' : longDay(plan.start)}` : `Testing ${plan.label.toLowerCase()}, day ${test.dayNo} of ${test.of}`}</small>
+          <b>{test.phase === 'ahead' ? stepWords(plan.days[0], plan.label) : stepWords(test.step, plan.label)}</b>
+        </Link>
+      )}
+      {test && test.phase === 'done' && <Link to="/feel/tests" className="shine span-6"><span>The {plan.label.toLowerCase()} test is done. See what it showed.</span><span className="n">Open</span></Link>}
       <Card tint={TINT} label="Keep one" glyph="pot" tag="Only you" className="span-4 fe-keep">
-        {f.loaded ? <Logger f={f} today={today} onKept={(row, queued) => { setKept({ row, queued }); setHard(row.pain != null && row.pain >= 7) }} /> : <p className="muted">Opening…</p>}
+        {f.loaded ? <Logger f={f} today={today} cookbook={cookbook} onKept={(row, queued) => { setKept({ row, queued }); setHard(row.pain != null && row.pain >= 7) }} /> : <p className="muted">Opening…</p>}
         {f.waiting > 0 && <p className="fe-waiting" role="status">{f.waiting === 1 ? 'One is waiting on this phone for a signal; it will be sent by itself.' : `${f.waiting} are waiting on this phone for a signal; they will be sent by themselves.`}</p>}
       </Card>
       <div className="span-2 fe-side">
@@ -113,7 +133,8 @@ function FeelHome({ f, me, today, found }) {
         </Card>
         <Card tint={TINT} label="Yours" glyph="star">
           <nav className="fe-links" aria-label="Food & Feel">
-            <Link to="/feel/patterns">Triggers and patterns<span>{found && found.ready ? (found.findings.length ? `${found.findings.length} found, with why` : 'Watching quietly; nothing sure yet') : found ? `Starts after two weeks of notes (${found.days} ${found.days === 1 ? 'day' : 'days'} so far)` : 'Looking…'}</span></Link>
+            <Link to="/feel/patterns">Triggers and patterns<span>{found && found.ready ? (found.findings.length ? `${found.findings.length} worth testing, with why` : found.watching.length ? `Watching ${found.watching.length}; nothing sure yet` : 'Watching quietly; nothing sure yet') : found ? `Starts after two weeks of notes (${found.days} ${found.days === 1 ? 'day' : 'days'} so far)` : 'Looking…'}</span></Link>
+            <Link to="/feel/tests">Put it to the test<span>{plan ? `Testing ${plan.label.toLowerCase()}` : (f.prefs.avoiding || []).length ? `Rounds with and without; ${(f.prefs.avoiding || []).length} you’re avoiding` : 'Rounds with and without a food, and what you’re avoiding'}</span></Link>
             <Link to="/feel/report">For the doctor<span>A stretch of days, ready to print or save</span></Link>
             <Link to={`/feel/${addDays(today, -1)}`}>Look back<span>Any day, one at a time</span></Link>
             <Link to="/feel/buttons">Your buttons<span>Take one away, bring one back, add your own</span></Link>
@@ -125,6 +146,20 @@ function FeelHome({ f, me, today, found }) {
       {open && <EditSheet f={f} today={today} entry={open} onClose={() => setOpen(null)} onRemoved={(e) => { setOpen(null); setKept({ removed: e }) }} />}
       {kept && <KeptToast f={f} kept={kept} onClose={() => setKept(null)} />}
     </>
+  )
+}
+
+/** The gentle check-in: how's the pain right now, a tap, even a 0 (a steady picture beats only the bad moments). */
+function CheckIn({ f, slot, onKept }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <section className="card span-6 fe-checkin" style={{ '--tint': TINT }} aria-label="A check-in">
+      <span className="label">How’s the pain right now?<span className="ex">{slot[0].toUpperCase() + slot.slice(1)} check-in</span></span>
+      <div className="fe-scale" role="group" aria-label="Pain right now, 0 to 10">
+        {Array.from({ length: 11 }, (_, n) => <button key={n} type="button" disabled={busy} style={{ '--pc': painColour(n), '--pi': inkOn(n) }} aria-label={`${n}: ${PAIN_WORDS[n]}`} onClick={async () => { setBusy(true); const r = await f.add({ at: new Date().toISOString(), foods: [], pain: n }); setBusy(false); if (r.row) onKept(r.row) }}>{n}</button>)}
+      </div>
+      <p className="muted">A 0 counts too: steady readings, good moments included, give the truest picture.</p>
+    </section>
   )
 }
 
@@ -160,7 +195,7 @@ export function Timeline({ list, onOpen, empty }) {
                 <span className="fe-ate">
                   {e.meal && <small>{MEAL_NAMES[e.meal]}</small>}
                   <span className="fe-icons" aria-hidden="true">{e.foods.map((x) => iconFor(x)).filter(Boolean).slice(0, 4).map((n, i) => <FoodIcon key={n + i} name={n} size={20} />)}</span>
-                  <span>{e.foods.join(', ')}</span>
+                  <span>{e.foods.map((x) => (e.portions && e.portions[x] ? `${x} (${AMOUNTS[e.portions[x]]})` : x)).join(', ')}</span>
                 </span>
               )}
               {(e.pain != null || (e.words || []).length > 0 || (e.body || []).length > 0) && (
@@ -169,6 +204,7 @@ export function Timeline({ list, onOpen, empty }) {
                   <span>{[...(e.words || []), ...(e.body || []).map((b) => (e.words || []).length ? `in the ${b.toLowerCase()}` : b)].join(', ') || PAIN_WORDS[e.pain]}</span>
                 </span>
               )}
+              {(e.tags || []).length > 0 && <span className="fe-tagged">{e.tags.map((t) => TAG_WORDS[t]).filter(Boolean).join(' · ')}</span>}
               {e.note && <span className="fe-noted">{e.note}</span>}
               {e.queued && <small className="fe-q">Waiting for a signal</small>}
             </span>
@@ -236,7 +272,7 @@ function Gentle({ news }) {
 /** Day to day on one screen: the address changes without adding a step, so Back leaves the days. */
 const Swap = ({ to, children }) => <a href={to} onClick={(e) => { e.preventDefault(); navigate(to, { replace: true }) }}>{children}</a>
 
-function DayPage({ f, today, date }) {
+function DayPage({ f, today, date, cookbook }) {
   const list = useMemo(() => onDay(f.entries, date), [f.entries, date])
   const s = summary(list)
   const [open, setOpen] = useState(null), [adding, setAdding] = useState(false), [kept, setKept] = useState(null)
@@ -250,7 +286,7 @@ function DayPage({ f, today, date }) {
             <DayGraph list={list} />
             <Timeline list={list} onOpen={setOpen} empty="Nothing kept on this day." />
             {adding
-              ? <Logger f={f} today={today} date={date} onKept={(row, queued) => { setAdding(false); setKept({ row, queued }) }} onCancel={() => setAdding(false)} />
+              ? <Logger f={f} today={today} date={date} cookbook={cookbook} onKept={(row, queued) => { setAdding(false); setKept({ row, queued }) }} onCancel={() => setAdding(false)} />
               : <button type="button" className="btn ghost" onClick={() => setAdding(true)}>Add to this day</button>}
           </>
         )}

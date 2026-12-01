@@ -55,12 +55,19 @@ and write the code fresh. SOAR's code belongs to the school.
   `tests/triggers.test.mjs`). Home's card says only that a pattern is waiting. Its buttons are learned from
   her entries on the phone (`src/lib/feel.js`): never a list in code beyond the starters, and the database
   keeps only what she chose by hand (`prefs`). Tests use made-up notes (`tests/helpers/feelNotes.mjs`).
-- **The trigger finder alerts only for a real trend** (`src/lib/triggers.js`, run in a worker, on the phone):
-  pain against her own usual, every food and habit at three delays, a seeded studentized permutation test,
-  the bar raised for everything compared (Benjamini-Hochberg), and "likely" also holding in both halves of her
-  notes and when every food is weighed at once. Every alert says why, in words from its own numbers, and that
-  it is a pattern, not a diagnosis; anything weaker is "watching". A change to the method keeps
-  `tests/triggers.test.mjs` passing: no alert on noise, the real trigger found, foods eaten together told apart.
+- **The trigger finder alerts only for a real trend** (`src/lib/triggers.js`, run in a worker, on the phone;
+  decisions log 2026-12-01): pain against her own usual; every food, family, recipe ingredient and habit at
+  three delays; significance by rotating her food calendar against her pain calendar (never shuffling days:
+  flares and leftovers stay whole), the bar raised for everything compared; leftovers one occasion. A pattern is
+  noticed, then shown as "watching", and is an alert ("worth testing") only after six weeks of notes and once it
+  has held up again on its own in the weeks since (`noticed`, `confirmed` in `prefs`). Every alert says why, in
+  words from its own numbers, and that it is a pattern, not a diagnosis. A change to the method keeps
+  `tests/triggers.test.mjs` passing, including no alert on made-up flares and leftovers re-checked for months
+  (`world`, `followAlong` in `tests/helpers/feelNotes.mjs`).
+- **A test is what tells** (`src/lib/feelTests.js`, `/feel/tests`): rounds with and without the food in a random
+  order, a dose ramp and rest days, each round comparing its own stretches; planned only with two weeks of pain
+  readings and started only once her pain is at its usual. The plan handed to whoever shops never mentions her
+  pain. What she avoids always carries a day to try it again.
 - **Anna's grades** are the family's only, and the academy never says a
   word about a dip: it cheers an A or a grade that went up, and is quiet
   otherwise.

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 import { fetchAll } from './useCalendar.js'
-import { cleanEntry, retryable, enqueue, dequeue } from './feel.js'
+import { cleanEntry, retryable, enqueue, dequeue, keyOf, ingredientsOf } from './feel.js'
+import { parseRecipe } from './kitchen/recipe.js'
 import { findTriggers } from './triggers.js'
 
 // The signed-in person's own Food & Feel notes. The database returns only the
 // keeper's rows (the food_and_feel migration), so a screen can't show anyone
 // else's even by mistake. Nothing here goes to Claude.
 
-const COLS = 'id, at, on_date, meal, foods, pain, words, body, note'
+const COLS = 'id, at, on_date, meal, foods, portions, pain, words, body, tags, note'
 // A save that couldn't go yet waits here, under the drafts' prefix, so signing out clears it
 const OUTBOX = 'teamhicks.draft.feel.outbox'
 export const readOutbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || '[]') } catch { return [] } }
@@ -118,41 +119,78 @@ export function useFeel(session, me) {
 
 /**
  * The trigger finder, run off the main thread (src/lib/triggerWorker.js) a moment after the notes
- * change; only what it needs goes to it (never a note's words). Null until the first answer.
+ * change; only what it needs goes to it (never a note's words), with what it noticed and confirmed
+ * before and the cookbook's ingredients. Null until the first answer.
  */
-export function useTriggers(entries, loaded) {
+export function useTriggers(entries, loaded, { noticed = {}, confirmed = {}, recipes = {} } = {}) {
   const [res, setRes] = useState(null)
   const worker = useRef(null), seq = useRef(0)
+  const memo = JSON.stringify([noticed, confirmed]), recipesKey = Object.keys(recipes).length
   useEffect(() => {
     if (!loaded) return undefined
     const id = ++seq.current
-    const send = entries.filter((e) => !e.queued).map(({ at, on_date, meal, foods, pain, words, body }) => ({ at, on_date, meal, foods, pain, words, body }))
-    const here = () => setRes(findTriggers(send, { now: Date.now() }))
+    const send = entries.filter((e) => !e.queued).map(({ at, on_date, meal, foods, portions, pain, words, body, tags }) => ({ at, on_date, meal, foods, portions, pain, words, body, tags }))
+    const opts = { now: Date.now(), noticed, confirmed, recipes }
+    const here = () => setRes(findTriggers(send, opts))
     const t = setTimeout(() => {
       try {
         if (!worker.current && typeof Worker !== 'undefined') worker.current = new Worker(new URL('./triggerWorker.js', import.meta.url), { type: 'module' })
         if (!worker.current) { here(); return }
         worker.current.onmessage = (e) => { if (e.data && e.data.id === seq.current) { if (e.data.result) setRes(e.data.result); else here() } }
         worker.current.onerror = () => { worker.current = null; here() }
-        worker.current.postMessage({ id, entries: send, now: Date.now() })
+        worker.current.postMessage({ id, entries: send, ...opts })
       } catch { here() }
     }, 350)
     return () => clearTimeout(t)
-  }, [entries, loaded])
+  }, [entries, loaded, memo, recipesKey]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (worker.current) worker.current.terminate() }, [])
   return res
 }
 
-/** Home's glance: does this person keep Food & Feel, and is a pattern waiting to be read? Reads one row. */
+/** The family cookbook's titles and each dish's ingredients, so a dish she ate counts as what was in it. */
+export function useFeelRecipes(session) {
+  const [state, setState] = useState({ titles: [], map: {} })
+  useEffect(() => {
+    let live = true
+    if (!supabase || !session) return undefined
+    fetchAll(() => supabase.from('recipes').select('id, title, body').order('title').order('id')).then(({ data }) => {
+      if (!live || !data) return
+      const map = {}
+      for (const r of data) { try { const ings = ingredientsOf(parseRecipe(r.body).groups); if (ings.length) map[keyOf(r.title)] = ings } catch { /* a recipe that won't read is left out */ } }
+      setState({ titles: data.map((r) => r.title), map })
+    })
+    return () => { live = false }
+  }, [session])
+  return state
+}
+
+/**
+ * Home's glance: does this person keep Food & Feel, is a pattern waiting to be read, what does a test
+ * ask of today, and when was pain last kept (for the check-in)? Their own rows only.
+ */
 export function useFeelGlance(session, on) {
-  const [g, setG] = useState({ loaded: false, keeps: false, unread: 0 })
+  const [g, setG] = useState({ loaded: false, keeps: false, unread: 0, test: null, lastPain: null })
+  const [n, setN] = useState(0)
   useEffect(() => {
     let live = true
     if (!supabase || !session || !on) return undefined
-    supabase.from('feel_settings').select('prefs').maybeSingle().then(({ data }) => {
-      if (live) setG({ loaded: true, keeps: Boolean(data), unread: (data && data.prefs && +data.prefs.unread) || 0 })
+    Promise.all([
+      supabase.from('feel_settings').select('prefs').maybeSingle(),
+      supabase.from('feel_entries').select('at').not('pain', 'is', null).order('at', { ascending: false }).limit(1),
+    ]).then(([st, last]) => {
+      if (!live) return
+      const prefs = (st.data && st.data.prefs) || {}
+      setG({ loaded: true, keeps: Boolean(st.data), unread: +prefs.unread || 0, test: prefs.test || null, lastPain: (last.data && last.data[0] && last.data[0].at) || null })
     })
     return () => { live = false }
-  }, [session, on])
-  return g
+  }, [session, on, n])
+  return { ...g, reload: useCallback(() => setN((x) => x + 1), []) }
+}
+
+/** A pain reading kept straight from Home's check-in (its keeper's own row, like any other). */
+export async function keepPainNow(pain) {
+  const row = cleanEntry({ at: new Date().toISOString(), foods: [], pain })
+  if (!row || !supabase) return { error: 'It couldn’t be kept just now.' }
+  const r = await supabase.from('feel_entries').insert(row)
+  return { error: r.error ? message(r.error) : null }
 }

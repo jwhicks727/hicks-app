@@ -258,8 +258,17 @@ export function usuals(entries, { now = Date.now(), meal = null, min = 3, window
 
 /** A blank entry for a moment (now, unless a time is given). */
 export function blankEntry(at = new Date().toISOString()) {
-  return { at, timeSet: false, meal: mealAt(hourAt(at)), foods: [], pain: null, words: [], body: [], note: '' }
+  return { at, timeSet: false, meal: mealAt(hourAt(at)), foods: [], portions: {}, pain: null, words: [], body: [], tags: [], note: '' }
 }
+
+// Quick notes about the day the trigger finder weighs: pain medicine hides what food did for a few hours
+// (those readings are left out); the others are looked at like habits. The database accepts only these keys.
+export const TAGS = [['meds', 'Took something for the pain'], ['sleep', 'Slept badly'], ['stress', 'A stressful day'], ['period', 'My period']]
+export const TAG_WORDS = Object.fromEntries(TAGS)
+// How much, where she says so (a food not marked was a normal amount)
+export const AMOUNTS = { little: 'a little', lot: 'a lot' }
+/** The next amount for a food in the tray: normal, then a lot, then a little, then normal again. */
+export const nextAmount = (a) => (a === 'lot' ? 'little' : a === 'little' ? null : 'lot')
 
 /** The instant for a time picked on a day ("13:05" on 2026-11-30), at home. */
 export const instantFor = (date, hm) => homeInstant(date, hm, HOME_TZ)
@@ -276,15 +285,22 @@ export function cleanEntry(f) {
   const foods = list('foods'), words = list('words'), body = list('body')
   const pain = Number.isInteger(f.pain) && f.pain >= 0 && f.pain <= 10 ? f.pain : null
   const note = String(f.note || '').trim().slice(0, 4000) || null
-  if (!foods.length && pain == null && !note) return null
+  const tags = TAGS.map(([k]) => k).filter((k) => (f.tags || []).includes(k))
+  if (!foods.length && pain == null && !note && !tags.length) return null
+  // An amount is kept only for a food still in it, under the food's own spelling
+  const portions = {}
+  for (const [name, amount] of Object.entries(f.portions || {})) {
+    const food = foods.find((x) => keyOf(x) === keyOf(name))
+    if (food && AMOUNTS[amount]) portions[food] = amount
+  }
   const t = Date.parse(f.at)
   const at = Number.isFinite(t) ? new Date(t).toISOString() : new Date().toISOString()
-  return { at, on_date: dayAt(at), meal: foods.length && MEALS.includes(f.meal) ? f.meal : null, foods, pain, words, body, note }
+  return { at, on_date: dayAt(at), meal: foods.length && MEALS.includes(f.meal) ? f.meal : null, foods, portions, pain, words, body, tags, note }
 }
 
 /** What a save button should say for what's in the form. */
 export function saveWords(f) {
-  const food = (f.foods || []).length > 0, pain = f.pain != null || (f.words || []).length > 0 || (f.body || []).length > 0
+  const food = (f.foods || []).length > 0, pain = f.pain != null || (f.words || []).length > 0 || (f.body || []).length > 0 || (f.tags || []).length > 0
   if (food && pain) return 'Keep both'
   if (food) return 'Keep what I ate'
   if (pain) return 'Keep how I feel'
@@ -385,3 +401,32 @@ export function report(entries, from, to) {
     list,
   }
 }
+
+// ---- A gentle check-in --------------------------------------------------------------------
+
+// Pain kept at steady times (and a 0 when there's none) gives a truer picture than pain kept only when it hurts
+export const CHECK_INS = [['morning', 8, 11], ['afternoon', 13, 16], ['evening', 19, 22]]
+/** The check-in due now, if any: we're in its hours and no pain has been kept since they began. */
+export function checkInDue(entries, now = Date.now()) {
+  const h = hourAt(now), today = dayAt(now)
+  const slot = CHECK_INS.find(([, a, b]) => h >= a && h < b)
+  if (!slot) return null
+  const from = Date.parse(instantFor(today, `${String(slot[1]).padStart(2, '0')}:00`))
+  const kept = entries.some((e) => e.pain != null && Date.parse(e.at) >= from && Date.parse(e.at) <= now + 60e3)
+  return kept ? null : slot[0]
+}
+
+// ---- A dish from the family cookbook, as what was in it ---------------------------------------
+
+// Words that only say how something is kept or cut, and pantry basics that tell nothing on their own
+const BASICS = new Set(['salt', 'kosher salt', 'sea salt', 'black pepper', 'pepper', 'water', 'ice', 'salt and pepper'])
+/** A recipe's ingredients as foods: "1 lb salmon fillets, skin on" is "Salmon fillets". */
+export function ingredientsOf(groups) {
+  const out = []
+  for (const g of groups || []) for (const ing of g) {
+    const name = tidy(String(ing.item || '').replace(/\(.*?\)/g, ' ').replace(/,.*$/, '').replace(/\b(fresh|large|small|medium|chopped|sliced|minced|diced|grated|shredded|crushed|thinly|finely|roughly|peeled|cooked|raw|organic|boneless|skinless|divided|optional|about|packed|to taste|for serving)\b/gi, ' '), 60)
+    if (name && name.length > 1 && !BASICS.has(name.toLowerCase()) && !out.some((x) => keyOf(x) === keyOf(name))) out.push(name)
+  }
+  return out.slice(0, 30)
+}
+

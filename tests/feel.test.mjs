@@ -146,3 +146,24 @@ test('the day at home and tallies are by her own spelling', () => {
   const t = tally([e('2026-11-28', '12:00', ['oat meal']), e('2026-11-29', '12:00', ['oat meal']), e('2026-11-29', '18:00', ['Oatmeal'])], 'foods', now)
   assert.equal(t.get(keyOf('oatmeal')).label, 'Oat meal')
 })
+
+test('amounts and quick notes are kept tidy: an amount only for a food still there, a note only from the list', async () => {
+  const { cleanEntry, nextAmount, checkInDue, TAGS } = await import('../src/lib/feel.js')
+  const r = cleanEntry({ at: '2026-11-30T20:00:00Z', foods: ['Garlic', 'Rice'], portions: { garlic: 'lot', Kale: 'little', Rice: 'huge' }, tags: ['sleep', 'nonsense'], pain: 3 })
+  assert.deepEqual(r.portions, { Garlic: 'lot' })
+  assert.deepEqual(r.tags, ['sleep'])
+  assert.ok(cleanEntry({ at: '2026-11-30T20:00:00Z', foods: [], pain: null, tags: ['sleep'] }), 'a note about the day alone is worth keeping')
+  assert.deepEqual([undefined, 'lot', 'little'].map(nextAmount), ['lot', 'little', null])
+  assert.deepEqual(TAGS.map(([k]) => k), ['meds', 'sleep', 'stress', 'period'], 'the keys the database accepts')
+  const at9 = Date.parse(instantFor('2026-11-30', '09:30'))
+  assert.equal(checkInDue([], at9), 'morning')
+  assert.equal(checkInDue([e('2026-11-30', '08:15', [], { pain: 0 })], at9), null, 'a 0 counts')
+  assert.equal(checkInDue([], Date.parse(instantFor('2026-11-30', '12:00'))), null, 'between check-ins, nothing')
+})
+
+test('a cookbook recipe’s ingredients become foods: amounts, cuts and pantry basics left out', async () => {
+  const { ingredientsOf } = await import('../src/lib/feel.js')
+  const { parseRecipe } = await import('../src/lib/kitchen/recipe.js')
+  const md = '# Lemon garlic salmon\n\nServes 2\n\n## Ingredients\n\n- 1 lb salmon fillets, skin on\n- 3 cloves garlic, minced\n- 1 lemon (zest and juice)\n- Kosher salt\n- 2 tbsp olive oil\n\n## Steps\n\n1. Cook it.'
+  assert.deepEqual(ingredientsOf(parseRecipe(md).groups), ['salmon fillets', 'garlic', 'lemon', 'olive oil'])
+})

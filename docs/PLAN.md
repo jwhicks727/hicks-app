@@ -328,14 +328,22 @@ readable by their keeper alone, never to Claude.
       the hour; the same plate three times becomes "Your usual breakfast"; typing suggests what's
       been written before; a button taken away stays away (`/feel/buttons`). Food buttons wear
       their Food Icon Pack drawing.
-- [x] **The trigger finder** (`src/lib/triggers.js`, run in a worker): every food and three habits
-      (eating late, a late first meal, six hours without food) checked against pain within hours,
-      the next day and two days later, each against her own usual; an alert only for what clears
-      chance allowing for everything compared, holds in both halves of her notes and stands apart
-      from foods eaten with it, with every reason in words (including coming back to a food after a
-      week without it, and which kind of pain and where). What's still uncertain is "watching".
-      Its alert shines on `/feel` and Home's card says something is waiting.
-- [x] **Put it to the test**: a week without a likely trigger, then once more, and what it showed.
+- [x] **The trigger finder** (`src/lib/triggers.js`, run in a worker): every food, food family, recipe
+      ingredient and habit (eating late, a late first meal, six hours without food, and the quick notes
+      slept badly, a stressful day, her period) checked against pain within hours, the next day and two
+      days later, each against her own usual, by rotating her food calendar against her pain calendar so
+      flares and leftovers stay whole; leftovers count as one occasion; a pattern is first noticed, shown
+      as "watching", and is "worth testing" only once it holds up again in the weeks after (2026-12-01).
+      Every reason in words. Its alert shines on `/feel` and Home's card says something is waiting.
+- [x] **Put it to the test** (`/feel/tests`, `src/lib/feelTests.js`): from a suggestion or "I want to try
+      ___", rounds with the food (a little, more, a normal amount, two rest days) and without, in a random
+      order; it starts only once her pain has settled; the plan of what she'll need and when is shared,
+      printed or added to a calendar; what each round showed.
+- [x] **Amounts, quick notes, check-ins**: a lot or a little per food; took something for the pain, slept
+      badly, a stressful day, my period; a gentle check-in at steady times, on Food & Feel and Home.
+- [x] **What she's avoiding**, each with a day to try it again, and a word about her doctor or a dietitian
+      once the list grows.
+- [ ] A helper who hides the food during a test (blinding), if Jason and Laurie want it.
 - [x] **For the doctor** (`/feel/report`): two weeks, a month or three, ready to print or save as a
       PDF, or download for a spreadsheet; notes only if she ticks them.
 - [x] The day's pain as a line, the week in colour, when pain runs hardest, her words and places,

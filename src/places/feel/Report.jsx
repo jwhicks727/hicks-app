@@ -3,7 +3,7 @@ import { Card } from '../../ui/Card.jsx'
 import { Head, TINT } from './shared.jsx'
 import { headline } from './Patterns.jsx'
 import { addDays } from '../../lib/cal/dates.js'
-import { report, longDay, shortDay, clockAt, painColour, MEAL_NAMES } from '../../lib/feel.js'
+import { report, longDay, shortDay, clockAt, painColour, MEAL_NAMES, AMOUNTS, TAG_WORDS } from '../../lib/feel.js'
 
 // /feel/report: a stretch of days summed up for a doctor's visit, laid out to print (or save as a
 // PDF from the phone's share sheet) and to download for a spreadsheet. Made here on the phone:
@@ -11,7 +11,7 @@ import { report, longDay, shortDay, clockAt, painColour, MEAL_NAMES } from '../.
 const RANGES = [[14, 'Two weeks'], [30, 'A month'], [90, 'Three months']]
 
 export default function Report({ f, me, today, found }) {
-  const [days, setDays] = useState(30), [notes, setNotes] = useState(false), [finds, setFinds] = useState(true)
+  const [days, setDays] = useState(30), [notes, setNotes] = useState(false), [finds, setFinds] = useState(true), [quick, setQuick] = useState(true)
   const from = addDays(today, -days + 1)
   const r = useMemo(() => report(f.entries.filter((e) => !e.queued), from, today), [f.entries, from, today])
   const likely = found && found.ready ? found.findings : []
@@ -21,14 +21,15 @@ export default function Report({ f, me, today, found }) {
       <Card tint={TINT} label="What to include" glyph="calendar" className="span-6 fe-noprint">
         <div className="choice-row" role="group" aria-label="How far back">{RANGES.map(([n, l]) => <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)}>{l}</button>)}</div>
         <label className="check-row"><input type="checkbox" checked={finds} onChange={(e) => setFinds(e.target.checked)} /> What the trigger finder found</label>
+        <label className="check-row"><input type="checkbox" checked={quick} onChange={(e) => setQuick(e.target.checked)} /> Quick notes (medicine, sleep, stress, period)</label>
         <label className="check-row"><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> My notes (off unless you want them shown)</label>
         <div className="form-actions">
           <button type="button" className="btn" onClick={() => window.print()}>Print or save as PDF</button>
-          <button type="button" className="btn ghost" onClick={() => downloadCsv(r, notes)}>Download for a spreadsheet</button>
+          <button type="button" className="btn ghost" onClick={() => downloadCsv(r, notes, quick)}>Download for a spreadsheet</button>
         </div>
         <p className="muted">Made here on your phone. Nothing leaves it until you print, save or share it yourself.</p>
       </Card>
-      <article className="card span-6 fe-report" style={{ '--tint': TINT }}>
+      <article className="card span-6 fe-report fe-printable" style={{ '--tint': TINT }}>
         <header className="fe-r-head">
           <h2>Food &amp; Feel{me ? `: ${me.name}` : ''}</h2>
           <p>{longDay(from)} to {longDay(today)}. Pain is 0 (none) to 10 (the worst imaginable), noted a few times a day.</p>
@@ -63,9 +64,9 @@ export default function Report({ f, me, today, found }) {
                 {r.list.map((e) => (
                   <tr key={e.id}>
                     <td>{shortDay(e.on_date)}<br /><small>{clockAt(e.at)}</small></td>
-                    <td>{e.meal && (e.foods || []).length ? <small>{MEAL_NAMES[e.meal]}: </small> : null}{(e.foods || []).join(', ')}</td>
+                    <td>{e.meal && (e.foods || []).length ? <small>{MEAL_NAMES[e.meal]}: </small> : null}{ate(e)}</td>
                     <td>{e.pain != null ? <b className="fe-r-pain" style={{ '--pc': painColour(e.pain) }}>{e.pain}</b> : ''}</td>
-                    <td>{[...(e.words || []), ...(e.body || [])].join(', ')}{notes && e.note ? <><br /><small>{e.note}</small></> : null}</td>
+                    <td>{[...(e.words || []), ...(e.body || [])].join(', ')}{quick && (e.tags || []).length ? <><br /><small>{tagWords(e)}</small></> : null}{notes && e.note ? <><br /><small>{e.note}</small></> : null}</td>
                   </tr>
                 ))}
               </tbody>
@@ -76,6 +77,9 @@ export default function Report({ f, me, today, found }) {
     </>
   )
 }
+
+const ate = (e) => (e.foods || []).map((x) => (e.portions && e.portions[x] ? `${x} (${AMOUNTS[e.portions[x]]})` : x)).join(', ')
+const tagWords = (e) => (e.tags || []).map((t) => TAG_WORDS[t]).filter(Boolean).join('; ')
 
 /** Each day's average pain as a bar, its highest as a tick above it. */
 function DailyChart({ days }) {
@@ -96,10 +100,10 @@ function DailyChart({ days }) {
 }
 
 /** A spreadsheet of every entry in the stretch, made on the phone. */
-function downloadCsv(r, notes) {
+function downloadCsv(r, notes, quick) {
   const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
-  const head = ['Date', 'Time', 'Meal', 'Ate', 'Pain (0-10)', 'Felt like', 'Where', ...(notes ? ['Note'] : [])]
-  const rows = r.list.map((e) => [e.on_date, clockAt(e.at), e.meal ? MEAL_NAMES[e.meal] : '', (e.foods || []).join('; '), e.pain ?? '', (e.words || []).join('; '), (e.body || []).join('; '), ...(notes ? [e.note || ''] : [])])
+  const head = ['Date', 'Time', 'Meal', 'Ate', 'Pain (0-10)', 'Felt like', 'Where', ...(quick ? ['Also'] : []), ...(notes ? ['Note'] : [])]
+  const rows = r.list.map((e) => [e.on_date, clockAt(e.at), e.meal ? MEAL_NAMES[e.meal] : '', ate(e).replace(/, /g, '; '), e.pain ?? '', (e.words || []).join('; '), (e.body || []).join('; '), ...(quick ? [tagWords(e)] : []), ...(notes ? [e.note || ''] : [])])
   const csv = [head, ...rows].map((row) => row.map(cell).join(',')).join('\r\n')
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: `food-and-feel-${r.from}-to-${r.to}.csv` })

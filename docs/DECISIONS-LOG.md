@@ -6,6 +6,56 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-01 — The trigger finder, checked against the research: rotate don't shuffle, notice then confirm, and test
+
+Jason asked for a skeptic's look at the research on elimination diets and at our approach. What the research says, briefly:
+self-identified food triggers often don't survive blinded challenges (a blinded FODMAP reintroduction: about a quarter of
+patients reacted to plain glucose; a blinded wheat and gluten trial in IBS: similar reactions to wheat, gluten and a dummy);
+open challenges overcount, most for delayed and subjective symptoms such as pain; diary links can run backwards (migraine's
+premonitory cravings); the protocols that work restrict briefly and reintroduce one food at a time with a dose ramp and a
+washout; reactions can be dose-dependent and cumulative; starting during a flare flatters an elimination (regression to the
+mean); restriction carries real risk (nutrition, food anxiety, avoidant/restrictive eating) and belongs with a dietitian.
+
+Then the finder was tested on made-up notes built to fool it, and failed: with pain in multi-day flares and dinners eaten as
+leftovers for three or four days, 9 of 30 trigger-free histories raised a false "likely"; re-checked every three days for four
+months, 16 of 20 did (6 of 20 even with independent days). Day-by-day shuffling broke flares and leftovers apart, and every
+re-check was another chance for a fluke. Decided, everything Jason asked for except a helper for blinding:
+
+- **Rotate, don't shuffle** (`src/lib/triggers.js`): significance comes from sliding her food calendar along her pain
+  calendar by whole days (never whole weeks, so a weekly routine can't line up with itself), against the typical slide
+  (median and spread of the middle), which keeps flares and leftovers whole.
+- **Leftovers are one occasion** (`episodes`): "watching" needs three separate occasions, an alert five.
+- **Notice, then confirm** (`noticed`, `confirmed` in `feel_settings.prefs`): a pattern is first only noticed (silently, at a
+  loose bar); it is shown as "watching" at a stricter bar; it becomes an alert ("worth testing") only after six weeks of
+  notes, once it has held up again on its own in the three weeks and three occasions since it was noticed, in both halves of
+  her notes and when everything is weighed at once. Once confirmed it stays an alert while the evidence still stands, so it
+  doesn't flicker from week to week. Her usual is now the median of the seven days either side, which follows flares better.
+- **Measured after the change**: no alert in 90 trigger-free histories but one (flares and leftovers, strong flares,
+  independent days; re-checked every three days for four months); something shown under "watching" at the end of about 1 in
+  20. A real trigger eaten every nine days, raising the next day's pain, alerted on in 12 of 12 at +2 or +3 and 7 of 12 at
+  +1.5. A trigger eaten only as leftovers every two weeks shows as "watching" with good reasons but takes longer to confirm:
+  that is what a test is for.
+- **"Worth testing", never "this is it"**: a finding says it's a pattern in her notes, not a diagnosis, and comes with a way
+  to put it to the test.
+- **Tests are rounds, in a random order** (`src/lib/feelTests.js`, `/feel/tests`): from a suggestion (an alert, something
+  watched, something avoided long enough to try again) or her own "I want to try ___". Three rounds (or two), each a stretch
+  with the food (a little, a bit more, a normal amount, then two rest days for a slow reaction) and three days without, the
+  order picked at random each round; each round compares its own two stretches. A test can be planned only with two weeks of
+  pain readings, and its start waits while her pain is above her usual (no test begins in a flare). A slip takes a round out;
+  the verdict needs two rounds that count. The plan of what she'll need and when is shared as text, printed, or added to a
+  calendar for whoever shops and cooks (it says nothing of her pain). Not blinded: a helper who hides the food is left for
+  Jason to decide on.
+- **Better data in**: an optional amount per food (a tap in the tray: a lot, a little), quick notes (took something for the
+  pain, which leaves out the next six hours of readings; slept badly, a stressful day and her period, looked at like habits),
+  food families pooled (`src/lib/foodFamilies.js`, with look-alikes kept out: almond milk is not dairy), a Kitchen recipe she
+  ate counted as its ingredients, and a check-in at steady times ("how's the pain right now", a 0 welcome) on Food & Feel and
+  on Home's card. One migration, additive: `feel_entries.portions` and `tags`.
+- **Safety rails**: what she's avoiding is a list with a day to try each again (six weeks); three or more, and the screen
+  suggests going over it with her doctor or a dietitian.
+- Unverified: all of this is on made-up notes and a stand-in database; nothing yet on Laurie's phone.
+
+---
+
 ## 2026-11-30 — Food & Feel: Laurie's food and pain notes, and a trigger finder that says why
 
 Jason asked for a food and pain journal for Laurie, quick to use several times a day, that learns her usual foods and her
