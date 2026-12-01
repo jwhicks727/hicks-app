@@ -170,6 +170,13 @@ export function archiveUrl({ lat, lng, tz = HOME_TOWN.tz }, from, to = from) {
 
 /** Inches in words: "0.12 in", "a trace" under a hundredth, nothing when dry. */
 export const inchWords = (x) => (x == null || x <= 0 ? '' : x < 0.01 ? 'a trace' : `${x.toFixed(2)} in`)
+/**
+ * Inches as a weather site prints them under the chance of rain: `0.29"`, to the hundredth. Nothing when it
+ * rounds to none (the hour and day strips leave a dry cell's line empty, as Weather Underground does).
+ */
+export const inchMark = (x) => { const r = typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 100) / 100 : 0; return r > 0 ? `${r.toFixed(2)}"` : '' }
+/** The same, for a screen reader: "0.29 inches of rain", or nothing. */
+export const inchSpoken = (x) => { const m = inchMark(x); return m ? `${m.slice(0, -1)} inches of rain` : '' }
 /** An arrow's turn for wind *from* `deg`: it points the way the wind blows. */
 export const windTurn = (deg) => (deg == null ? 0 : (deg + 180) % 360)
 
