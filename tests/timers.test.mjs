@@ -15,6 +15,11 @@ test('a step that only asks for work (chopping, whisking, heating the oven) gets
   assert.deepEqual(t(10, 'Cook the macaroni and drain.'), []) // a watched job with no time in its words
 })
 
+test('a word that only explains is not a timer: "a sear into a steam" asks for no steaming', () => {
+  assert.deepEqual(t(5, "Pull the side muscle off each scallop. Lay the scallops on a double layer of paper towels, blot the tops, and sprinkle with salt. Leave them uncovered in the fridge on the towels until step 7. Surface moisture is what turns a sear into a steam, so they need to be bone-dry."), [])
+  assert.deepEqual(t(12, 'Roast the squash until browned.'), ['Roast 12 min (step)']) // an instruction still counts
+})
+
 test('each wait the words name is its own timer, labelled by the word that asks for it', () => {
   assert.deepEqual(t(20, 'Simmer the sauce 10 minutes, then add the shrimp and cook 3 minutes more, until pink.'), ['Simmer 10 min', 'Cook 3 min'])
   assert.deepEqual(t(25, 'Cook on high pressure 3 minutes, then let it release naturally for 10 minutes.'), ['Pressure cook 3 min', 'Release 10 min'])

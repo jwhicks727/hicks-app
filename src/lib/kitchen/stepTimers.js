@@ -203,7 +203,15 @@ export function stepTimers(step) {
   if (step?.minutes == null || step.minutes < MIN_MINUTES) return out
   const lower = text.toLowerCase()
   let hit = null
-  for (const [re, label] of WALK_AWAY) { const m = lower.match(re); if (m && (!hit || m.index < hit.at)) hit = { at: m.index, label } }
+  // Only a word used as an instruction counts: "turns a sear into a steam" explains, it doesn't ask for steaming.
+  const NOUNISH = /\b(?:a|an|the|into|of|no|any|your|its|their|that|this)\s+$/
+  for (const [re, label] of WALK_AWAY) {
+    for (const m of lower.matchAll(new RegExp(re.source, 'g'))) {
+      if (NOUNISH.test(lower.slice(Math.max(0, m.index - 12), m.index))) continue
+      if (!hit || m.index < hit.at) hit = { at: m.index, label }
+      break
+    }
+  }
   if (!hit) return out
   return chain(split({ label: hit.label, minutes: step.minutes, fromStep: true }, { turn: halfway(text) }).map((x, i) => ({ i, ...x })))
 }
