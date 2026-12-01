@@ -107,7 +107,8 @@ exactly this (`src/lib/kitchen/recipe.js`, tested in `tests/recipe.test.mjs`).
   Label, so the timer rings, named, and shows on the Lock Screen even with the
   app closed. Each phone makes the shortcut once (Settings › Kitchen timers, or
   the first tap on a timer, with a 1-minute try). Where the phone's Start Timer
-  has no Label, the timer starts without its name. The app keeps the names too:
+  has no Label, the timer starts without its name: on iOS 26 it has none (seen
+  on Jason's iPhone, 2026-12-01), so the names are only in the app. The app keeps the names too:
   the step says when each will be done, and a strip above the tab bar lists
   what's on the phone with the time left.
   The app can't see the Clock's timer stopped, so the next in a chain is

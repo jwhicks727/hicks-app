@@ -170,6 +170,9 @@ test('a step’s timer on a set-up iPhone is a link to the shortcut; before that
   assert.match(ui, /route === 'setup' \? setAsking/)
   assert.match(setup, /href=\{shortcutUrl\(1, 'Team Hicks test'\)\}/) // the one-minute try
   assert.match(setup, /Get Numbers from Input/)
+  // as iOS 26 shows them: both fields start empty and must be set
+  assert.match(setup, /tap <b>Input<\/b> and choose <b>Shortcut Input<\/b>/)
+  assert.match(setup, /tap <b>Duration<\/b> and choose <b>Numbers<\/b>/)
   assert.match(setup, /The app sends the timer’s name and minutes/)
   assert.match(settings, /isApplePhone\(\) && \(\s*<Card[^>]*label="Kitchen timers"[\s\S]*?<PhoneTimerSetup \/>/)
 })
