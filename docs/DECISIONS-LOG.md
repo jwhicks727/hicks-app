@@ -6,6 +6,52 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-01 — The family challenges climb a ladder, start small and welcome us back
+
+Jason found the challenges too hard: "we just aren't that good yet". Even the easy ones asked every one of us to
+finish whole lists, they waited for two of us to finish a list on three days before starting, and their difficulty
+followed a fixed pattern whatever happened. He asked to start small (each of us ticking off at least one thing),
+build from there, and bounce back after a few weeks away with easy challenges and big celebrations. Decided
+(`src/lib/challenges.js`, tested):
+
+- **A ladder of six steps**, named for how a bird grows: Hatchlings (one tick at a time), Nestlings (a few ticks every
+  day, all of us), Fledglings (a whole list each), Flyers (both lists, together), High Flyers (early, on time, in a
+  row) and Soaring (the big ones). The old easy, medium and hard challenges are Flyers, High Flyers and Soaring;
+  Hatchlings, Nestlings and most of Fledglings are new, and the bottom two steps ask only for ticks.
+- **New kinds that ask only for ticks**: together, a number of things (anyone's ticks count); each of us, on our
+  own days; every one of us on the same day; and a whole list each, either one. A day of rest still counts as done.
+- **It moves on how we do.** Two wins on a step take us up one; two that get away in a row bring the next one a
+  step easier. A harder one that gets away (Admin can start any by hand) never pulls us down. Each step starts with
+  its gentlest and goes through the rest in order, never one of the last two.
+- **Welcome back.** After a week or more when fewer than two of us ticked anything, the next challenge is a welcome
+  back, the easiest there is, starting at once, with everyone who had a list in the last five weeks. One that gets
+  away is followed by another. Winning it is the biggest party in the app: the fanfare, twice the feathers, then
+  all our hummingbirds flying across the screen together. Then the ladder bounces back: one step below where we
+  were after a short break (under two weeks), Nestlings after a long one, and every win after that is a step up
+  until we're back where we were. A miss on the way up ends the bounce. A week was chosen over "a few weeks" so
+  coming back is always easy; the bounce makes it quick.
+- **They begin as soon as two of us have something on a list**, with the gentlest of all: each of us ticks off one
+  thing sometime in three days.
+- **Celebrated by what they mean.** A step up gets the rainbow gleam (a milestone) and "We're Nestlings now!";
+  wins on the bottom two steps rain twice the feathers; a tick that gets you there in an each-of-us challenge, or
+  adds to the family's count, says so on Home; the bird says hello to a welcome back; one that gets away says
+  kindly what's next ("We'll take the next one a step easier").
+- **Where we are is never stored.** Every device replays the challenges on the ladder (each run's spec holds the
+  step it was planned for, and a welcome back the step we were on and how long we were away) with how each day went,
+  so phones agree, and a run that's over counts as it stands before anyone has written it down. Runs from before
+  the ladder don't count: everyone starts at Hatchlings. A challenge planned the old way and still in play is
+  cancelled by a parent's phone (the database lets only parents cancel); one a parent started by hand is left.
+- **Shown on the family page** as a staircase of the six steps, ours filled and the one we're bouncing back to
+  ringed in gold; trophies are bronze, silver or gold by step. Home's ribbon says the step (or Welcome back), and
+  in an each-of-us challenge each person's box lights up in their own colour. Admin groups the challenges by step,
+  lets a parent move any to another step, and says where we are. Reports adds the step.
+- **The database** (`20261201180000_challenge_tiers.sql`) adds `family_challenges.tier` and `per_day` and lets in
+  the new kinds; `level` stays for rows written before.
+- Fixed on the way: Home's challenge ribbon linked to `/home/lists/challenges`, which isn't a page; it opens the
+  family page.
+
+---
+
 ## 2026-11-15 — The picked recipes are written one request each
 
 "Write the 3 picked" ended in "Claude couldn’t be reached just now". The `claude` function replies only when

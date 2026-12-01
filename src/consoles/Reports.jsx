@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react'
 import { addDays } from '../lib/cal/dates.js'
 import { listDay, streakShown, namesFor, noun } from '../lib/routines.js'
 import { teamDayToday } from '../parts/ListsCard.jsx'
+import { ladder, tierName, TOP } from '../lib/challenges.js'
 import { familiesOf, FAMILIES } from '../lib/artColour.js'
 import { isShaped } from '../lib/shapes.js'
 
@@ -91,8 +92,8 @@ function ListsReport({ session }) {
     let live = true
     if (!supabase || !session) return undefined
     Promise.all([
-      fetchAll(() => supabase.from('routine_days').select('member_id, on_date, part, status, total, done, streak, best').gte('on_date', addDays(today, -62)).order('on_date').order('member_id').order('part')),
-      supabase.from('challenge_runs').select('status'),
+      fetchAll(() => supabase.from('routine_days').select('member_id, on_date, part, status, total, done, done_at, streak, best').gte('on_date', addDays(today, -62)).order('on_date').order('member_id').order('part')),
+      fetchAll(() => supabase.from('challenge_runs').select('id, challenge_key, status, spec, starts_on, ends_on, decided_at, created_at').order('starts_on')),
       supabase.from('routine_settings').select('names').eq('id', true).maybeSingle(),
     ]).then(([a, b, c]) => { if (live) setD({ rows: a.data || [], runs: b.data || [], names: (c.data || {}).names, error: (a.error || b.error || {}).message || null }) })
     return () => { live = false }
@@ -107,12 +108,14 @@ function ListsReport({ session }) {
   for (let x = month + '-01'; x <= today; x = addDays(x, 1)) if (teamDayToday(d.rows, x)) team++
   const people = family.people.filter((p) => d.rows.some((r) => r.member_id === p.id))
   const best = (p, part) => Math.max(0, ...d.rows.filter((r) => r.member_id === p.id && r.part === part).map((r) => r.best || 0))
+  const lad = ladder(d.runs, d.rows, today)
   return (
     <div className="report">
       <div className="figures">
         <div><b>{finished}</b><span>lists finished this month</span></div>
         <div><b>{team}</b><span>Team Hicks days</span></div>
         <div><b>{d.runs.filter((r) => r.status === 'won').length}</b><span>challenges won</span></div>
+        <div><b>{lad.tier} of {TOP}</b><span>on the challenges’ ladder: {tierName(lad.tier)}</span></div>
       </div>
       {people.length > 0 && (
         <table className="table">
