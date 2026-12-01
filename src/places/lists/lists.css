@@ -188,11 +188,13 @@
 .dl-ribbon-k { width: 100%; font-size: 11px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .dl-ribbon b { font-family: var(--font-display); font-weight: 400; font-size: 18px; line-height: 1.15; }
 .dl-pips { margin-left: auto; display: flex; gap: 4px; align-items: center; }
-.dl-pips i { width: 13px; height: 13px; border-radius: 3px; border: 2px solid #8A5BC4; }
-.dl-pips i.on { background: #8A5BC4; }
+.dl-pips i { width: 13px; height: 13px; border-radius: 3px; border: 2px solid var(--c, #8A5BC4); }
+.dl-pips i.on { background: var(--c, #8A5BC4); }
 .dl-pips em { font-style: normal; font-size: 13px; font-weight: 800; white-space: nowrap; }
 .dl-ribbon.coming { background: color-mix(in srgb, #8A5BC4 7%, var(--card)); border-left-style: dashed; }
 .dl-ribbon.won { border-left-color: #D9A23A; background: color-mix(in srgb, #F2C14E 20%, var(--card)); }
+/* A welcome back: the gold of a party, not the purple of a job */
+.dl-ribbon.back { border-left-color: #D9A23A; background: color-mix(in srgb, #F2C14E 14%, var(--card)); }
 .dl-ribbon.unfurl { transform-origin: left center; animation: dl-unfurl .9s cubic-bezier(.2, .9, .3, 1.2) both; }
 @keyframes dl-unfurl { from { opacity: 0; transform: scaleX(.08); } }
 .dl-ribbon-t { width: 30px; height: 30px; }
@@ -236,6 +238,7 @@
 .dl-joy-card b { font-family: var(--font-display); font-weight: 400; font-size: 27px; line-height: 1.15; text-wrap: balance; }
 .dl-joy-card span { font-size: 16px; font-weight: 750; color: var(--muted); }
 .dl-joy-card small { font-size: 12px; font-weight: 800; color: var(--muted); }
+.dl-joy-card .dl-joy-k { font-style: normal; font-size: 12px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .dl-joy-art { display: block; width: 110px; height: 90px; }
 .dl-joy-art svg { width: 100%; height: 100%; overflow: visible; }
 @keyframes dl-joy-pop { from { opacity: 0; transform: scale(.6) translateY(20px); } }
@@ -329,6 +332,23 @@ html[data-motion="less"] .dl-wing { transform: scaleY(.6); }
 .dl-chal-days li.d-yes { background: color-mix(in srgb, #8A5BC4 18%, var(--card)); border-color: #8A5BC4; }
 .dl-chal-days li.d-no { opacity: .6; }
 .dl-chal-days li.today { box-shadow: inset 0 0 0 2px var(--ink); }
+.dl-chal-who { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dl-chal-who li { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 10px; border-radius: var(--r-control); border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 8%, var(--card)); font-size: 14px; }
+.dl-chal-who li span { color: var(--muted); font-weight: 800; white-space: nowrap; }
+.dl-chal-who li.done span { color: var(--ink); }
+/* The ladder: six steps rising left to right, ours filled; the one we're bouncing back to is ringed in gold */
+.dl-ladder-wrap { display: grid; gap: 6px; padding-top: 4px; }
+.dl-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.dl-ladder li { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.dl-ladder i { display: block; width: 100%; height: calc(8px + var(--h) * 8px); border-radius: 4px 4px 2px 2px; border: 2px solid color-mix(in srgb, #8A5BC4 40%, var(--line)); }
+.dl-ladder .past i { background: color-mix(in srgb, #8A5BC4 38%, var(--card)); border-color: transparent; }
+.dl-ladder .now i { background: #8A5BC4; border-color: #8A5BC4; box-shadow: 0 0 0 3px color-mix(in srgb, #8A5BC4 24%, transparent); }
+.dl-ladder .goal i { border: 2px dashed #D9A23A; }
+.dl-ladder span { font-size: 11px; font-weight: 800; line-height: 1.1; text-align: center; color: var(--muted); visibility: hidden; }
+.dl-ladder .now span, .dl-ladder .goal span { visibility: visible; color: var(--ink); }
+@media (min-width: 560px) { .dl-ladder span { visibility: visible; } }
+.dl-ladder-words { font-weight: 700; }
+.dl-ladder-words b { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
 .dl-how summary { cursor: pointer; font-weight: 850; min-height: 40px; display: flex; align-items: center; }
 .dl-how p { color: var(--muted); font-weight: 650; }
 .dl-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
@@ -361,6 +381,9 @@ html[data-motion="less"] .dl-wing { transform: scaleY(.6); }
 .dl-start select { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: var(--r-control); border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 650; }
 .dl-cdetails { display: grid; gap: 10px; }
 .dl-cdetails[open] > summary { margin-bottom: 10px; }
+.dl-cgroup { display: grid; gap: 6px; }
+.dl-cgroup h3 { margin: 6px 0 0; font-size: 17px; }
+.dl-cgroup h3 .muted { font-family: var(--font-ui); font-size: 14px; font-weight: 700; }
 .dl-clist .source.off { opacity: .62; }
 .dl-clist .source-b { align-items: center; }
 .state.lvl-easy { background: color-mix(in srgb, #5FA85A 18%, var(--card)); }

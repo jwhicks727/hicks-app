@@ -123,8 +123,14 @@ and write the code fresh. SOAR's code belongs to the school.
 - What comes up on a day is each item's rule (`src/lib/routines.js`), never a list of
   dates; a day off or an empty day never breaks a streak; perks once earned are kept.
 - The built-in challenges live in `src/lib/challenges.js` (tested); the database holds
-  only Admin's changes and the family's own. A new kind is added to `KINDS` and to the
-  migration's check together (`tests/challenges.test.mjs`).
+  only Admin's changes and the family's own. A new kind is added to `KINDS` and to a
+  new migration's check together (the test reads the newest one, `tests/challenges.test.mjs`).
+- **The challenges climb a ladder** (`TIERS`, `ladder()`; decisions log, 2026-12-01): six
+  steps from Hatchlings (one tick each) to Soaring. Where we are is worked out on every
+  device from the runs (each spec holds its `tier`), never stored. The bottom two steps ask
+  only for ticks; two wins climb, two misses in a row come down, and a harder one that got
+  away never pulls us down. After a quiet week the next is a welcome back (`comeback`):
+  always the easiest, always the biggest celebration, and never words that blame anyone.
 - A milestone or a new best gets the rainbow gleam; a job waiting never does.
 
 ## Where we are

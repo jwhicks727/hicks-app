@@ -157,13 +157,18 @@ Built in this order, each part in daily use before the next.
 - [x] Jason and Laurie keep Anna's lists with her (`/home/lists/<id>`); a list's
       words are its keeper's (the family sees only how each day went: rings on
       Home, the family page, Reports).
-- [x] Family challenges (`src/lib/challenges.js`, `/home/lists/family`): begin
-      by themselves once two of us have finished a list on three days each; easy,
-      a stretch and hard in a pattern that starts with a win; timed to suit
-      (weekends from Saturday, weeks from Monday, Moonlit on the full moon's
-      nights, Beat the Sun only while sunrise is late); won ones go on the family
-      shelf. Admin switches them off, sets the pace, changes any, adds the
-      family's own, starts one now or cancels one.
+- [x] Family challenges (`src/lib/challenges.js`, `/home/lists/family`): a
+      ladder of six steps from Hatchlings (each of us ticks off one thing) to
+      Soaring (a perfect week). They begin as soon as two of us have a list;
+      two wins climb a step, two misses in a row come down one. After a quiet
+      week, a welcome back: the easiest there is and the biggest party, then a
+      bounce back up a step a win. Timed to suit (weekends from Saturday, weeks
+      from Monday, Moonlit on the full moon's nights, Beat the Sun only while
+      sunrise is late); won ones go on the family shelf. The family page shows
+      the ladder as a staircase. Admin switches them off, sets the pace, changes
+      any (its step too), adds the family's own, starts one now or cancels one.
+- [ ] Run `20261201180000_challenge_tiers.sql` (docs/DATABASE.md) so Admin can
+      put a challenge on a step and save the new kinds.
 - [x] Surprises: a golden feather on a list now and then; beating the sun; a
       birthday's party ticks and a day off; a Team Hicks day (everyone, every
       list) when all our hummingbirds fly by together; Anna's hummingbird says

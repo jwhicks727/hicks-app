@@ -10,7 +10,7 @@ import {
   listDay, partForHour, dayList, tickFor, dayMarks, streakFrom, runsFrom, recordsFrom, milestoneAt, perkAt, perksFor,
   mournWords, progressWords, doneWords, goldenKey, minutesAtHome, namesFor, noun, schoolDayFrom,
 } from '../lib/routines.js'
-import { standing, keepsOf, sunriseAt, endWords } from '../lib/challenges.js'
+import { standing, keepsOf, sunriseAt, endWords, ladder, tierName, tierOf, TOP } from '../lib/challenges.js'
 import { RoutineList } from '../places/lists/RoutineList.jsx'
 import { DayTools } from '../places/lists/DayTools.jsx'
 import { Hummingbird, Owl, Feather, Trophy } from '../places/lists/Birds.jsx'
@@ -25,9 +25,9 @@ import '../places/lists/lists.css'
 // Everything about ticking is in RoutineList; around it: the companion (a
 // hummingbird, an owl), streaks on the tabs, a gentle word when a streak
 // ends, the family's progress as rings (counts, never their words), the
-// family challenge's ribbon, and the surprises (a golden feather, beating the
-// sun, a birthday's party ticks, a Team Hicks day). docs/DECISIONS-LOG.md,
-// 2026-11-07.
+// family challenge's ribbon (its step on the ladder, or a welcome back), and
+// the surprises (a golden feather, beating the sun, a birthday's party ticks,
+// a Team Hicks day). docs/DECISIONS-LOG.md, 2026-11-07 and 2026-12-01.
 
 export const PART_COLOURS = { morning: '#E38B2C', evening: '#4B5BA6' }
 const hourAt = (now) => +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(now)
@@ -62,7 +62,7 @@ function ListsHome({ session, family, me, now, events = [] }) {
   const calToday = todayAt('America/Los_Angeles', now)
   const schoolToday = schoolDayFrom({ name: person.name, events, sources: family.sources, members: family.members, from: calToday, to: calToday })(today)
   const schoolDay = useMemo(() => (d) => (d === today ? schoolToday : null), [today, schoolToday])
-  const L = useLists(session, { memberId, today, schoolDay })
+  const L = useLists(session, { memberId, today, schoolDay, parent: me.role === 'parent' })
   const names = namesFor(L.settings && L.settings.names)
 
   const [choice, setChoice] = useState(null)
@@ -126,13 +126,46 @@ function ListsHome({ session, family, me, now, events = [] }) {
   const decided = L.runs.filter((r) => (r.status === 'won' || r.status === 'missed') && r.decided_at && diffDays(r.decided_at.slice(0, 10), today) <= 3).sort((a, b) => (a.decided_at < b.decided_at ? 1 : -1))[0] || null
   const justWon = st && st.state === 'won' ? active : decided && decided.status === 'won' ? decided : null
   const missed = decided && decided.status === 'missed' && !seen(`run:${decided.id}:missed`) ? decided : null
+  const lad = useMemo(() => ladder(L.runs, L.familyRows, today), [L.runs, L.familyRows, today])
+  // A win is celebrated by what it means: a welcome back is the biggest party
+  // there is, and ends with all our hummingbirds flying together; a step up
+  // gets the rainbow gleam; the easy ones still rain feathers.
   useEffect(() => {
     if (!justWon || seen(`run:${justWon.id}:won`)) return
     markSeen(`run:${justWon.id}:won`)
-    const w = endWords(justWon, { state: 'won' })
+    const w = endWords(justWon, { state: 'won' }, lad)
+    const step = lad.steps.find((x) => x.id === justWon.id)
     fanfare()
-    setJoy({ trophy: true, title: w.title, line: w.line, big: true, long: true, colours: family.people.map((p) => p.colour).filter(Boolean) })
+    if (w.kind === 'up') { setGleam(true); setTimeout(() => setGleam(false), 2800) }
+    const flock = family.people.filter((p) => (justWon.spec.people || []).includes(p.id))
+    setJoy({
+      trophy: true, title: w.title, line: w.line, big: true, long: true, huge: w.kind === 'back' || w.kind === 'up' || tierOf(justWon.spec) <= 2,
+      kicker: w.kind === 'back' && step ? `Back on ${tierName(step.tier)}` : w.kind === 'up' && step ? `Step ${step.tier} of ${TOP}` : tierName(tierOf(justWon.spec)),
+      colours: family.people.map((p) => p.colour).filter(Boolean),
+      after: w.kind === 'back' && flock.length > 1 ? () => setTeam({ title: 'Team Hicks is back!', line: 'All our hummingbirds, flying together again.', people: flock }) : null,
+    })
   }, [justWon && justWon.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // While one is on: a word when your tick gets you there, or adds to the family's count
+  const progress = useRef(null)
+  useEffect(() => {
+    const kind = active && active.spec.kind
+    if (!active || !st || st.state !== 'on' || (kind !== 'each' && kind !== 'pool')) { progress.current = null; return }
+    const mine = kind === 'each' && (st.people[memberId] || 0) >= (active.spec.target || 1)
+    const was = progress.current
+    progress.current = { id: active.id, have: st.have, mine }
+    if (!was || was.id !== active.id || (note && note.gold)) return
+    const text = mine && !was.mine ? `That’s you done for ${active.spec.title}! ${st.have} of ${st.need} of us so far.`
+      : kind === 'pool' && st.have > was.have ? `${st.have} of ${st.need} for ${active.spec.title}. Every tick counts.` : null
+    if (text) { setNote({ text }); setTimeout(() => setNote(null), 4600) }
+  }, [active && active.id, st && st.state, st && st.have, st && st.people[memberId]]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A welcome back says hello, once on each device
+  useEffect(() => {
+    if (!L.loaded || !active || !active.spec.comeback || !st || st.state === 'won' || bubble) return undefined
+    const k = `run:${active.id}:hello`
+    if (seen(k)) return undefined
+    const t = setTimeout(() => setBubble({ key: k, text: `Welcome back! I missed you. Here’s an easy one to get us going: ${active.spec.blurb}` }), 1400)
+    return () => clearTimeout(t)
+  }, [L.loaded, active && active.id, bubble]) // eslint-disable-line react-hooks/exhaustive-deps -- waits for another hello to close
   const unfurl = active && st && st.state === 'on' && !seen(`run:${active.id}:start`)
   useEffect(() => { if (unfurl) { const t = setTimeout(() => markSeen(`run:${active.id}:start`), 2500); return () => clearTimeout(t) } return undefined }, [unfurl]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -146,7 +179,7 @@ function ListsHome({ session, family, me, now, events = [] }) {
       <Card tint={PART_COLOURS.morning} label={names.both} glyph="sunmoon" className="span-6 dl-card dl-empty">
         <div className="dl-empty-art" aria-hidden="true"><Hummingbird throat={person.colour || '#C42D20'} annas={isAnna(person)} /><Owl /></div>
         <h2>Your mornings and evenings, one tick at a time</h2>
-        <p>Make a {names.morning} list for the morning and a {names.evening} list for the evening: different on different days if you like, taking turns, and changed for a day that’s different. A hummingbird and an owl keep you company, your streaks grow, and once two of you are going, the family challenges begin.</p>
+        <p>Make a {names.morning} list for the morning and a {names.evening} list for the evening: different on different days if you like, taking turns, and changed for a day that’s different. A hummingbird and an owl keep you company, your streaks grow, and once two of you have a list, the family challenges begin, starting small.</p>
         <div className="dl-foot">
           <Link className="btn" to="/home/lists">Make my lists</Link>
           {parentOfAnna && <Link className="btn ghost" to={`/home/lists/${parentOfAnna.id}`}>Make {parentOfAnna.name}’s</Link>}
@@ -334,24 +367,35 @@ function ListsHome({ session, family, me, now, events = [] }) {
           </div>
         )}
 
-        {active && st && (
-          <Link to="/home/lists/challenges" className={'dl-ribbon ' + st.state + (unfurl ? ' unfurl' : '')}>
-            <span className="dl-ribbon-k">{st.state === 'coming' ? `Family challenge · ${st.words}` : st.state === 'won' ? 'Challenge won!' : `Family challenge · ${st.words}`}</span>
-            <b>{active.spec.title}</b>
-            {st.state !== 'coming' && (
-              <span className="dl-pips" aria-label={st.words}>
-                {active.spec.kind === 'share' || active.spec.kind === 'firsts' ? <em>{st.words}</em> : Array.from({ length: st.need }, (_, i) => <i key={i} className={i < st.have ? 'on' : ''} />)}
-              </span>
-            )}
-          </Link>
-        )}
-        {!active && justWon && <Link to="/home/lists/challenges" className="dl-ribbon won"><Trophy className="dl-ribbon-t" /><span className="dl-ribbon-k">Challenge won!</span><b>{justWon.spec.title}</b></Link>}
-        {missed && (
-          <div className="dl-missed">
-            <span>{endWords(missed, { state: 'missed', words: (missed.result && missed.result.words) || 'Not this time' }).title}. {(missed.result && missed.result.words) || ''}. The next one is only a few days off.</span>
-            <button type="button" className="dl-link" onClick={() => { markSeen(`run:${missed.id}:missed`); bump((x) => x + 1) }}>Okay</button>
-          </div>
-        )}
+        {active && st && (() => {
+          const back = Boolean(active.spec.comeback)
+          const step = back ? 'Welcome back' : tierName(tierOf(active.spec))
+          const each = active.spec.kind === 'each'
+          const boxes = st.pips && st.need <= 14
+          return (
+            <Link to="/home/lists/family" className={'dl-ribbon ' + st.state + (back ? ' back' : '') + (unfurl ? ' unfurl' : '')}>
+              <span className="dl-ribbon-k">{st.state === 'won' ? 'Challenge won!' : st.state === 'coming' || boxes ? `${step} · ${st.words}` : step}</span>
+              <b>{active.spec.title}</b>
+              {st.state !== 'coming' && (
+                <span className="dl-pips" aria-label={st.words}>
+                  {!boxes ? <em>{st.words}</em> : each
+                    ? (active.spec.people || []).map((id) => { const p = family.people.find((x) => x.id === id); return <i key={id} className={(st.people[id] || 0) >= (active.spec.target || 1) ? 'on' : ''} style={p && p.colour ? { '--c': p.colour } : undefined} title={p ? p.name : undefined} /> })
+                    : Array.from({ length: st.need }, (_, i) => <i key={i} className={i < st.have ? 'on' : ''} />)}
+                </span>
+              )}
+            </Link>
+          )
+        })()}
+        {!active && justWon && <Link to="/home/lists/family" className="dl-ribbon won"><Trophy className="dl-ribbon-t" /><span className="dl-ribbon-k">Challenge won!</span><b>{justWon.spec.title}</b></Link>}
+        {missed && (() => {
+          const w = endWords(missed, { state: 'missed', words: (missed.result && missed.result.words) || '' }, lad)
+          return (
+            <div className="dl-missed">
+              <span>{w.title}. {w.line}</span>
+              <button type="button" className="dl-link" onClick={() => { markSeen(`run:${missed.id}:missed`); bump((x) => x + 1) }}>Okay</button>
+            </div>
+          )
+        })()}
 
         <div className="dl-foot">
           {lastLeft > 0 && <Link to="/home/lists" className="dl-more">Last night’s {names.evening}: {lastLeft} still to tick ›</Link>}
@@ -361,8 +405,8 @@ function ListsHome({ session, family, me, now, events = [] }) {
       </div>
 
       {flight && <Flight from={flight} bird={<Hummingbird throat={person.colour || '#C42D20'} annas={isAnna(person)} perks={perks.map((p) => p.key)} />} onDone={() => setFlight(null)} />}
-      {team && <TeamFlight people={ring} onDone={() => setTeam(false)} />}
-      {joy && <Joy moment={joy} onDone={() => setJoy(null)} />}
+      {team && <TeamFlight people={team.people || ring} title={team.title} line={team.line} onDone={() => setTeam(false)} />}
+      {joy && <Joy moment={joy} onDone={() => { const after = joy.after; setJoy(null); if (after) after() }} />}
       {toast && <Toast action="Undo" onAction={() => { toast.undo(); setToast(null) }} onClose={() => setToast(null)}>{toast.text}</Toast>}
     </Card>
   )

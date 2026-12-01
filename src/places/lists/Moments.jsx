@@ -5,8 +5,9 @@ import { Hummingbird, Feather, Trophy } from './Birds.jsx'
 
 // The lists' big moments, drawn over the page (portals, so no card's
 // entrance animation pins them): the hummingbird's flight round the screen
-// when a morning list is done, three of them flying together on a Team Hicks
-// day, and the celebration card for a milestone or a challenge won. All
+// when a morning list is done, all of ours flying together on a Team Hicks
+// day or when the family comes back to the challenges, and the celebration
+// card for a milestone or a challenge won. All
 // transforms and opacity; none of them plays under less motion (the card's
 // words say it all).
 
@@ -38,8 +39,8 @@ export function Flight({ from, bird, onDone }) {
   )
 }
 
-/** A Team Hicks day: everyone's hummingbird, in formation, across the whole screen. */
-export function TeamFlight({ people, onDone }) {
+/** A Team Hicks day (or Team Hicks back): everyone's hummingbird, in formation, across the whole screen. */
+export function TeamFlight({ people, onDone, title = 'A Team Hicks day!', line = 'Every one of us finished every list.' }) {
   const el = useRef(null)
   useEffect(() => {
     if (!el.current || reducedMotion() || !el.current.animate) { const t = setTimeout(onDone, 4200); return () => clearTimeout(t) }
@@ -60,7 +61,7 @@ export function TeamFlight({ people, onDone }) {
           <span key={p.id} className="dl-team-bird" style={{ '--i': i }}><Hummingbird throat={p.colour || '#C42D20'} annas={/^anna$/i.test(p.name)} /></span>
         ))}
       </div>
-      <p className="dl-team-words"><b>A Team Hicks day!</b><span>Every one of us finished every list.</span></p>
+      <p className="dl-team-words"><b>{title}</b><span>{line}</span></p>
     </div>,
     document.body,
   )
@@ -68,12 +69,12 @@ export function TeamFlight({ people, onDone }) {
 
 const JOY = ['#F2C14E', '#E38B2C', '#3FA34D', '#4B5BA6', '#D6336C', '#7FC6C2', '#FFF8EE']
 
-/** A celebration card: feathers drift down round it. A tap anywhere, or a few seconds, puts it away. */
+/** A celebration card: feathers drift down round it. A tap anywhere, or a few seconds, puts it away. A `huge` one rains twice the feathers. */
 export function Joy({ moment, onDone }) {
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => {
-    const t = setTimeout(() => done.current(), moment.long ? 6000 : 4200)
+    const t = setTimeout(() => done.current(), moment.huge ? 7500 : moment.long ? 6000 : 4200)
     const key = (e) => { if (e.key === 'Escape') done.current() }
     window.addEventListener('keydown', key)
     return () => { clearTimeout(t); window.removeEventListener('keydown', key) }
@@ -82,7 +83,7 @@ export function Joy({ moment, onDone }) {
   const colours = moment.colours && moment.colours.length ? moment.colours : JOY
   return createPortal(
     <div className="dl-joy" onClick={onDone} role="status" aria-live="polite">
-      {!calm && Array.from({ length: moment.big ? 44 : 26 }, (_, k) => (
+      {!calm && Array.from({ length: moment.huge ? 72 : moment.big ? 44 : 26 }, (_, k) => (
         <span key={k} className="dl-joy-f" style={{ '--x': `${(k * 37) % 100}vw`, '--d': `${2.2 + ((k * 13) % 17) / 8}s`, '--delay': `${((k * 11) % 9) / 12}s`, '--sway': `${((k * 7) % 5) * 14 - 28}px` }}>
           <Feather colour={colours[k % colours.length]} />
         </span>
@@ -90,6 +91,7 @@ export function Joy({ moment, onDone }) {
       <div className="dl-joy-card">
         {moment.trophy ? <Trophy className="dl-joy-art" /> : moment.art ? <span className="dl-joy-art">{moment.art}</span> : null}
         <b>{moment.title}</b>
+        {moment.kicker && <em className="dl-joy-k">{moment.kicker}</em>}
         {moment.line && <span>{moment.line}</span>}
         <small>Tap to close</small>
       </div>

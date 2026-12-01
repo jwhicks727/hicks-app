@@ -3,7 +3,7 @@ import { supabase } from './supabase.js'
 import { fetchAll } from './useCalendar.js'
 import { addDays } from './cal/dates.js'
 import { dayList, daySummary, goldenKey, tickFor, entryKey, dayMarks, streakFrom } from './routines.js'
-import { catalogue, planNext, standing } from './challenges.js'
+import { catalogue, planNext, standing, isTiered } from './challenges.js'
 
 // ============================================
 // useLists -- one person's morning and evening lists, and the family's days
@@ -19,7 +19,7 @@ const SELECT_ITEM = 'id, member_id, part, title, icon, weekdays, every_weeks, sc
 const SELECT_DAY = 'member_id, on_date, part, status, total, done, first_at, done_at, golden, streak, best'
 const missingTable = (e) => e && /relation .* does not exist|schema cache|Could not find the table/i.test(e.message || '')
 
-export function useLists(session, { memberId, today, schoolDay, withFamily = true } = {}) {
+export function useLists(session, { memberId, today, schoolDay, withFamily = true, parent = false } = {}) {
   const [s, setS] = useState({ loaded: false, error: null, missing: false, items: [], changes: [], ticks: [], myRows: [], familyRows: [], settings: null, overrides: [], runs: [] })
   const [n, setN] = useState(0)
   const reload = useCallback(() => setN((x) => x + 1), [])
@@ -42,7 +42,7 @@ export function useLists(session, { memberId, today, schoolDay, withFamily = tru
       withFamily ? fetchAll(() => supabase.from('routine_days').select(SELECT_DAY).gte('on_date', addDays(today, -60)).order('on_date').order('member_id').order('part')) : Promise.resolve({ data: [] }),
       supabase.from('routine_settings').select('names, challenges_on, pace').eq('id', true).maybeSingle(),
       supabase.from('family_challenges').select('*'),
-      supabase.from('challenge_runs').select('*').order('starts_on'),
+      fetchAll(() => supabase.from('challenge_runs').select('*').order('starts_on')),
     ]).then((res) => {
       if (!on) return
       const err = res.map((r) => r.error).find(Boolean)
@@ -147,12 +147,29 @@ export function useLists(session, { memberId, today, schoolDay, withFamily = tru
   }, [memberId, today, writeDay])
 
   // ---- The challenges: decide one that's over, plan the next ----
+  // A challenge planned before the ladder (no step) is retired by a parent's
+  // phone, the only ones the database lets cancel, so the ladder starts at the
+  // bottom straight away; one that's already won or over is decided as before,
+  // and one a parent started by hand is left to run.
   const list = useMemo(() => catalogue(s.overrides), [s.overrides])
   const decided = useRef(new Set())
   useEffect(() => {
     if (!s.loaded || s.error || !withFamily || !today) return
     let changed = false
     const work = async () => {
+      if (parent) {
+        for (const run of s.runs.filter((r) => r.status === 'planned' && r.planned_by === 'auto' && !isTiered(r) && r.ends_on >= today && !standing(r, s.familyRows, today).final)) {
+          if (decided.current.has('old:' + run.id)) continue
+          decided.current.add('old:' + run.id)
+          const { error } = await supabase.from('challenge_runs').update({ status: 'cancelled' }).eq('id', run.id).eq('status', 'planned')
+          if (!error) changed = true
+        }
+        if (changed && live.current) {
+          const { data } = await fetchAll(() => supabase.from('challenge_runs').select('*').order('starts_on'))
+          if (data && live.current) setS((x) => ({ ...x, runs: data }))
+          return
+        }
+      }
       for (const run of s.runs.filter((r) => r.status === 'planned' && r.starts_on <= today)) {
         if (decided.current.has(run.id)) continue
         const st = standing(run, s.familyRows, today)
@@ -169,12 +186,12 @@ export function useLists(session, { memberId, today, schoolDay, withFamily = tru
         if (!error || error.code === '23505') changed = true
       }
       if (changed && live.current) {
-        const { data } = await supabase.from('challenge_runs').select('*').order('starts_on')
+        const { data } = await fetchAll(() => supabase.from('challenge_runs').select('*').order('starts_on'))
         if (data && live.current) setS((x) => ({ ...x, runs: data }))
       }
     }
     work()
-  }, [s.loaded, s.runs, s.familyRows, s.settings, list, today, withFamily]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.loaded, s.runs, s.familyRows, s.settings, list, today, withFamily, parent]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return { ...s, catalogue: list, reload, tick, untick, saveItem, setArchived, move, addChange, removeChange, clearError: () => setS((x) => ({ ...x, error: null })) }
 }
