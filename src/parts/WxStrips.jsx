@@ -29,15 +29,18 @@ const Drop = () => <svg className="wxs-drop" viewBox="0 0 10 12" aria-hidden="tr
 
 /**
  * Rain and wind lines under a cell: a drop and "40%", then the inches as a weather site prints them (0.03"), then
- * "9 mph ↑". A dry cell leaves the inches line empty; `quiet` (the hours) leaves the chance out too when it's
- * none. Each line keeps its height, so the lines sit level from cell to cell. `past`: the inches fell.
+ * "9 mph ↑". The chance and the inches are one pair (`wxs-wet`), set closer together than the lines around
+ * them. A dry cell leaves the inches line empty; `quiet` (the hours) leaves the chance out too when it's none.
+ * Each line keeps its height, so the lines sit level from cell to cell. `past`: the inches fell.
  */
 export function RainWind({ rain, inches, wind, gusts, dir, quiet = false, past = false }) {
   const someRain = rain != null && Math.round(rain) > 0, mark = inchMark(inches)
   return (
     <>
-      {(!quiet || someRain) ? <span className="wxs-rain" title="Chance of rain"><Drop />{rain != null ? `${Math.round(rain)}%` : '–'}</span> : <span className="wxs-rain" aria-hidden="true" />}
-      {mark ? <span className="wxs-in fig" title={past ? 'Rain that fell' : 'Rain expected'}>{mark}</span> : <span className="wxs-in" aria-hidden="true" />}
+      <span className="wxs-wet">
+        {(!quiet || someRain) ? <span className="wxs-rain" title="Chance of rain"><Drop />{rain != null ? `${Math.round(rain)}%` : '–'}</span> : <span className="wxs-rain" aria-hidden="true" />}
+        {mark ? <span className="wxs-in fig" title={past ? 'Rain that fell' : 'Rain expected'}>{mark}</span> : <span className="wxs-in" aria-hidden="true" />}
+      </span>
       <span className="wxs-wind" title={gusts ? `Wind, gusting to ${Math.round(gusts)} mph` : 'Wind'}><WindArrow dir={dir} />{wind != null ? `${Math.round(wind)}` : '–'}<small> mph</small></span>
     </>
   )
@@ -138,8 +141,10 @@ export function DayStrip({ days, timeline = [] }) {
                   <span className="wxd-h">{d.today ? 'Today' : `${dayName(d.date)} ${Number(d.date.slice(8, 10))}`}</span>
                   <span className="wxd-pics"><WeatherIcon pic={d.pic} size={30} />{night && <span className="wxd-moon" aria-hidden="true"><WeatherIcon pic={night.pic} size={24} /></span>}</span>
                   <b className="wxd-t fig">{Math.round(d.high)}°<i> | </i><small>{Math.round(d.low)}°</small></b>
-                  <span className="wxd-rain fig"><Drop />{d.rain != null ? `${Math.round(d.rain)}%` : '–'}</span>
-                  {wet && (inchMark(d.inches) ? <span className="wxd-in fig" title={d.past ? 'Rain that fell' : 'Rain expected'}>{inchMark(d.inches)}</span> : <span className="wxd-in" aria-hidden="true" />)}
+                  <span className="wxd-wet">
+                    <span className="wxd-rain fig"><Drop />{d.rain != null ? `${Math.round(d.rain)}%` : '–'}</span>
+                    {wet && (inchMark(d.inches) ? <span className="wxd-in fig" title={d.past ? 'Rain that fell' : 'Rain expected'}>{inchMark(d.inches)}</span> : <span className="wxd-in" aria-hidden="true" />)}
+                  </span>
                   <svg className="wxd-graph" viewBox={`0 0 ${COL} ${GRAPH_H}`} width={COL} height={GRAPH_H} aria-hidden="true">
                     {nightBands(d, COL).map(([a, b], i) => <rect key={i} className="wxd-night" x={a} y="0" width={Math.max(0, b - a)} height={GRAPH_H} />)}
                     {[0.25, 0.5, 0.75].map((f) => <line key={f} className="wxd-grid" x1="0" x2={COL} y1={10 + f * (GRAPH_H - 34)} y2={10 + f * (GRAPH_H - 34)} />)}
