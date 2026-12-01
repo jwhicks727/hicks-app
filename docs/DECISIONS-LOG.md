@@ -26,6 +26,12 @@ unconfirmed, since the build machine's network refuses the host. What the code s
   Weather Service and the card says so. It asks per place, so only a handful of places use it (`PLACES_BACKUP_MAX`, 4),
   never the map's whole list.
 
+Two tests had been failing on `main` since that morning's merges, and the Deploy workflow stops at a failing test, so
+nothing new reached the live app. Fixed with this change: two migrations from separate pull requests shared the stamp
+`20261201180000`, so the challenge tiers one, still waiting to be run, is now `20261201180100_challenge_tiers.sql` (its
+SQL unchanged); and Food & Feel's "first noticed today" read the real clock instead of the time it was given
+(`rationale` now takes `now` from `findTriggers`), so its test passed only on November 30.
+
 ---
 
 ## 2026-12-01 — The family challenges climb a ladder, start small and welcome us back
@@ -67,7 +73,7 @@ build from there, and bounce back after a few weeks away with easy challenges an
   ringed in gold; trophies are bronze, silver or gold by step. Home's ribbon says the step (or Welcome back), and
   in an each-of-us challenge each person's box lights up in their own colour. Admin groups the challenges by step,
   lets a parent move any to another step, and says where we are. Reports adds the step.
-- **The database** (`20261201180000_challenge_tiers.sql`) adds `family_challenges.tier` and `per_day` and lets in
+- **The database** (`20261201180100_challenge_tiers.sql`) adds `family_challenges.tier` and `per_day` and lets in
   the new kinds; `level` stays for rows written before.
 - Fixed on the way: Home's challenge ribbon linked to `/home/lists/challenges`, which isn't a page; it opens the
   family page.

@@ -167,7 +167,7 @@ Built in this order, each part in daily use before the next.
       sunrise is late); won ones go on the family shelf. The family page shows
       the ladder as a staircase. Admin switches them off, sets the pace, changes
       any (its step too), adds the family's own, starts one now or cancels one.
-- [ ] Run `20261201180000_challenge_tiers.sql` (docs/DATABASE.md) so Admin can
+- [ ] Run `20261201180100_challenge_tiers.sql` (docs/DATABASE.md) so Admin can
       put a challenge on a step and save the new kinds.
 - [x] Surprises: a golden feather on a list now and then; beating the sun; a
       birthday's party ticks and a day off; a Team Hicks day (everyone, every
