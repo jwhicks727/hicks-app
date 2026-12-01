@@ -18,6 +18,8 @@ import { useHere, readHere } from '../lib/useHere.js'
 import { unshareHere } from '../lib/useWhereabouts.js'
 import { placeWords } from '../lib/here.js'
 import '../parts/here.css'
+import { isApplePhone } from '../lib/kitchen/phoneTimer.js'
+import { PhoneTimerSetup } from '../kitchen/PhoneTimer.jsx'
 
 export default function Settings() {
   const session = useSession()
@@ -131,6 +133,11 @@ export default function Settings() {
         <p className="muted">These stay on this device.</p>
       </Card>
 
+      {isApplePhone() && (
+        <Card tint="#F03E2F" label="Kitchen timers" glyph="pot" className="span-3">
+          <PhoneTimerSetup />
+        </Card>
+      )}
       <Card tint="#2F7D7A" label="Where I am" glyph="star" className="span-3">
         <div className="switch-row">
           <span><b>Notice where I am</b><span>Away from home, Home’s greeting, weather and sky follow you</span></span>

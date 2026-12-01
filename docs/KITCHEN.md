@@ -52,7 +52,9 @@ exactly this (`src/lib/kitchen/recipe.js`, tested in `tests/recipe.test.mjs`).
   ordered list: `**1. (3 min)** Heat the oven…`. A time on every step;
   amounts repeated inline and bold ("add the **2 Tbsp curry paste**"); prep
   woven in at the smart moment; every ingredient used in a step; grams beside
-  volume for baking.
+  volume for baking. Every wait the cook should time is said in the words
+  with its minutes ("roast 20–25 minutes", "simmer 10 minutes, then rest
+  5 minutes"): each gets its own timer; a bare "rest 5" gets none. The heading time is the whole step.
 - Closing sections, in this order, leaving out what doesn't apply:
   **Plating**, **Laurie's plate**, **Jason's plate**, **Anna's add-on**,
   **Heat**, **Herbs** (cilantro only where the cuisine fits, always on the
@@ -72,24 +74,52 @@ exactly this (`src/lib/kitchen/recipe.js`, tested in `tests/recipe.test.mjs`).
   Food Icon Pack, coloured in to each drawing's own outline), time and
   hands-on time, "Dinner at … start by …", ratings (each of us taps only our
   own), the three plates, the **cook check**, ingredients with their
-  pictures to tick off as they come out, steps with a timer on each time,
+  pictures to tick off as they come out, steps with a timer for each wait,
   then the closing sections, Why it works set apart.
 - **The cook check** lists the fresh things most likely to have turned,
   fastest first, from how long each keeps and how many days the recipe has
   been in the fridge (since it was shopped for), with how to tell (`KEEPS` in
   `src/lib/kitchen/food.js`). "Good" or "Gone" for each; a gone one says to
   swap it or pick more up.
-- **Cook mode** (`…/cook`): one step at a time in big type, its timer a tap
-  away, the ingredients a tap away, the screen kept awake; swipe or the big
+- **Cook mode** (`…/cook`): one step at a time in big type, a big button for
+  each of its timers (the phone's own on an iPhone), the ingredients a tap away, the screen kept awake; swipe or the big
   buttons to move; Back leaves it. It ends on the plating and the three
   plates. In each step the amounts **and the ingredients it names** are
   picked out in the same bold colour, matched against the recipe's own
   ingredient list (`stepParts` in `src/lib/kitchen/recipe.js`): "whisk **3
   Tbsp** **peanut butter** with the **hoisin sauce**". The recipe page's
   steps do the same.
-- **Timers** are kept on the device as their end times, so one started
-  before the phone closed the app is still right; each chimes and buzzes
-  once.
+- **Timers** come from a step's words, one for each wait they name ("roast
+  20–25 minutes", "simmer 10 minutes, then rest 5 minutes"), labelled by the
+  word that asks for it; a step with no time in its words gets one only when
+  it leaves the food in the oven, a pot or the fridge, for the step's time;
+  chopping, whisking, seconds, a limit or how long something keeps get none
+  (`stepTimers`, `src/lib/kitchen/stepTimers.js`). A range runs to its low
+  end. A wait that turns halfway ("cook 10 minutes, turning halfway", "flipping
+  once") is two timers, one to the turn and one after it, and so is "3 minutes
+  per side". Waits that follow one another are a chain ("then" between their
+  buttons): when one is done the next is offered, Start or Not now. One that
+  runs alongside ("after 10 minutes, add the salmon") isn't chained.
+- **On an iPhone or iPad a timer is the phone's own** (`src/lib/kitchen/phoneTimer.js`):
+  a tap runs the **Team Hicks Timer** shortcut with one line, the timer's name
+  and minutes ("Roast · 20 min"). The shortcut takes the minutes out of it (Get
+  Numbers from Input) for the Clock's Start Timer and gives the line to its
+  Label, so the timer rings, named, and shows on the Lock Screen even with the
+  app closed. Each phone makes the shortcut once (Settings › Kitchen timers, or
+  the first tap on a timer, with a 1-minute try). Where the phone's Start Timer
+  has no Label, the timer starts without its name. The app keeps the names too:
+  the step says when each will be done, and a strip above the tab bar lists
+  what's on the phone with the time left.
+  The app can't see the Clock's timer stopped, so the next in a chain is
+  offered once the first one's time is up.
+- **Elsewhere the app keeps its own timer** (a computer, an Android phone, or
+  an iPhone that chose it): kept on the device as end times, counted down in
+  the dock above the tab bar on every screen, with +1, a stop (with Undo) and a
+  link back to the dish, red in the last minute. An ended one takes the whole
+  screen and beeps every two seconds until someone stops it or adds time;
+  stopping it offers the next in a chain. The screen stays awake while one
+  runs, but a web app can't ring while the phone is locked or the app is
+  closed.
 - **Home** shows what's still in the fridge, and how many dishes are still
   to shop for, only while there are some.
 - **Food pictures.** Each ingredient's drawing (the Food Icon Pack's line
