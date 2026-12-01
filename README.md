@@ -26,6 +26,7 @@ The apps (each at its own address):
 | Place | What it is |
 |---|---|
 | **Journal** (`/journal`) | Each person's own journal, readable by them alone: the day's question, anything else, gratitudes; this day in other years; notes to your future self. |
+| **Food & Feel** (`/feel`) | Each person's own food and pain notes, readable by them alone (Laurie's first): buttons that learn what she eats and how she describes pain, a trigger finder that works on her phone and says why, tests of a food in rounds with and without it (with a plan to hand to whoever shops), what she's avoiding, and a report for the doctor. |
 | **The Academy** (`/academy`) | Anna's own school, built room by room in isometric art: she names it, adds any room, arranges everything. Above all it celebrates her: tasks light stars, goals end in trophies, good grades earn medals, and anyone can cheer her. |
 | **Life List** (`/lifelist`) | Everything we've seen and done: Laurie's birds, camping and Disneyland trips, the national parks we're checking off. |
 | **Laurie's Gallery** (`/lifelist/paintings`) | Laurie's paintings, behind sign-in, in frames that follow each canvas's shape: a featured wall that changes every few days, and finding them by colour, mood, subject, year, season, medium or shape, or sorting them as a rainbow. Jason or Laurie add many at once at `/lifelist/paintings/add`, cropped on the phone and read by Claude for the year and month by her signature, a working title, the medium, seasons, shape and a few words about it; a second photo of one already in is noticed. `/lifelist/paintings/look-again` does the same for the paintings already in. |
@@ -105,6 +106,10 @@ Setting it all up, in order: `docs/MORNING.md`.
 - `src/shell/AppsSheet.jsx` and `src/ui/apps.jsx` — the Apps tab's sheet
   and its list. `src/places/journal/` is the journal (with
   `src/lib/journal.js`: each person's own, readable by them alone);
+  `src/places/feel/` is Food & Feel (with `src/lib/feel.js` for the
+  learned buttons, `src/lib/triggers.js`, the trigger finder, run in
+  `src/lib/triggerWorker.js`, `src/lib/foodFamilies.js` and
+  `src/lib/feelTests.js` for putting a food to the test);
   `src/places/garden/` the garden.
 - `src/lib/` — plain logic with no React, so tests can run it.
   `src/lib/cal/` works out the calendar: the Church's day (`liturgy.js`),

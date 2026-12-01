@@ -5,7 +5,7 @@ Built in this order, each part in daily use before the next.
 ## 0. Foundations — started 2026-10-31
 
 - [x] Five tabs, the same for everyone: Home, Calendar, Kitchen, World and
-      Apps, a sheet of the journal, the academy, Life List, Laurie's Gallery, Jams
+      Apps, a sheet of the journal, Food & Feel (2026-11-30), the academy, Life List, Laurie's Gallery, Jams
       and the Garden (2026-11-01), with Anna's Art and Pets after
       (2026-11-05).
 - [x] Light and dark, chosen in Settings or following the device; a sun
@@ -319,6 +319,44 @@ Catholic line art, the St. Nicholas Center's CC0 images.
       plain text) and taking it out.
 - [ ] A gentle reminder on the phone once hosted, if wanted.
 
+## 1c½. Food & Feel (an app) — 2026-11-30
+
+Laurie's first; anyone in the family can keep one. Health notes, kept like a journal:
+readable by their keeper alone, never to Claude.
+- [x] Keep what was eaten and how the pain is, several times a day (`/feel`): two tabs
+      (What I ate, How I feel), either or both in one entry, now or earlier today; a day's
+      page for any day before. Pain on a 0 to 10 scale in its own colours, with what it feels
+      like and where.
+- [x] **Buttons that learn** (`src/lib/feel.js`): Jason's seven foods to start (brown rice, mahi
+      mahi, olive oil, almond milk, chia seeds, oatmeal, egg whites) and common words and places
+      for pain; anything written on two different days becomes a button by itself, ordered for
+      the hour; the same plate three times becomes "Your usual breakfast"; typing suggests what's
+      been written before; a button taken away stays away (`/feel/buttons`). Food buttons wear
+      their Food Icon Pack drawing.
+- [x] **The trigger finder** (`src/lib/triggers.js`, run in a worker): every food, food family, recipe
+      ingredient and habit (eating late, a late first meal, six hours without food, and the quick notes
+      slept badly, a stressful day, her period) checked against pain within hours, the next day and two
+      days later, each against her own usual, by rotating her food calendar against her pain calendar so
+      flares and leftovers stay whole; leftovers count as one occasion; a pattern is first noticed, shown
+      as "watching", and is "worth testing" only once it holds up again in the weeks after (2026-12-01).
+      Every reason in words. Its alert shines on `/feel` and Home's card says something is waiting.
+- [x] **Put it to the test** (`/feel/tests`, `src/lib/feelTests.js`): from a suggestion or "I want to try
+      ___", rounds with the food (a little, more, a normal amount, two rest days) and without, in a random
+      order; it starts only once her pain has settled; the plan of what she'll need and when is shared,
+      printed or added to a calendar; what each round showed.
+- [x] **Amounts, quick notes, check-ins**: a lot or a little per food; took something for the pain, slept
+      badly, a stressful day, my period; a gentle check-in at steady times, on Food & Feel and Home.
+- [x] **What she's avoiding**, each with a day to try it again, and a word about her doctor or a dietitian
+      once the list grows.
+- [ ] A helper who hides the food during a test (blinding), if Jason and Laurie want it.
+- [x] **For the doctor** (`/feel/report`): two weeks, a month or three, ready to print or save as a
+      PDF, or download for a spreadsheet; notes only if she ticks them.
+- [x] The day's pain as a line, the week in colour, when pain runs hardest, her words and places,
+      the gentlest week in five cheered with the rainbow gleam, a kind word after each one kept, and
+      a minute to breathe over one of her paintings after a hard reading (`/feel/breathe`).
+- [x] A save with no signal waits on the phone and is sent by itself.
+- [ ] Seen on Laurie's phone with her real notes (made-up notes only so far).
+
 ## 1d. The garden (an app)
 
 - [x] Maps of the yard and of each room's plants: beds, boxes, pots, trees,
@@ -584,6 +622,11 @@ and the phases are in issue #19; what's built is ticked here.
       recipe page (three plates, cook check, ingredient pictures, timed
       steps, start-by time, ratings), cook mode, timers, the fridge and its
       Home card. Runs once `20261031230100_kitchen` has run.
+- [x] Timers for each wait a step's words name (none for chopping; a turn
+      halfway or a side at a time is two), chained so the next is offered.
+      On an iPhone they go to the phone's own Clock through the Team Hicks
+      Timer shortcut (Settings › Kitchen timers); elsewhere the app's own, in
+      the shell, with a full-screen alarm that rings until stopped.
 - [x] Keepers and unicorns (celebrated, and back on "Make it again"); the
       week's Probably buy and Check the pantry lists; each of us asked to rate
       in the days after a dinner.

@@ -21,6 +21,10 @@ export const REGISTRY = [
     reports: [{ key: 'cookbook', title: 'The cookbook', blurb: 'Our recipes, how they’re rated, and the favourites', ready: true }] },
   { key: 'journal', name: 'Journal', colour: '#6B4A8E',
     setup: [], reports: [] },
+  // Health notes, kept like the journal: their buttons are set in the app itself (/feel/buttons), and
+  // no report ever counts them on a screen others can open (CLAUDE.md, "The family's data").
+  { key: 'feel', name: 'Food & Feel', colour: '#78772F',
+    setup: [], reports: [] },
   { key: 'garden', name: 'The Garden', colour: '#4E6C3D',
     setup: [], reports: [] },
   { key: 'lifelist', name: 'Life List', colour: '#5F8A4A',

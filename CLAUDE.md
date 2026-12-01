@@ -49,6 +49,25 @@ and write the code fresh. SOAR's code belongs to the school.
   elsewhere is turned into its import file outside the repository and handed
   to its owner. Home shows only that a page is written or a note is waiting,
   never a word of either (`tests/migrations.test.mjs` checks the policies).
+- **Food & Feel is its keeper's alone** (`/feel`, Laurie's first): `feel_entries` and `feel_settings` are
+  readable and writable only by their keeper (no parent override, no family read), no report counts them, no
+  Edge Function reads them and nothing in them goes to Claude (`tests/migrations.test.mjs`,
+  `tests/triggers.test.mjs`). Home's card says only that a pattern is waiting. Its buttons are learned from
+  her entries on the phone (`src/lib/feel.js`): never a list in code beyond the starters, and the database
+  keeps only what she chose by hand (`prefs`). Tests use made-up notes (`tests/helpers/feelNotes.mjs`).
+- **The trigger finder alerts only for a real trend** (`src/lib/triggers.js`, run in a worker, on the phone;
+  decisions log 2026-12-01): pain against her own usual; every food, family, recipe ingredient and habit at
+  three delays; significance by rotating her food calendar against her pain calendar (never shuffling days:
+  flares and leftovers stay whole), the bar raised for everything compared; leftovers one occasion. A pattern is
+  noticed, then shown as "watching", and is an alert ("worth testing") only after six weeks of notes and once it
+  has held up again on its own in the weeks since (`noticed`, `confirmed` in `prefs`). Every alert says why, in
+  words from its own numbers, and that it is a pattern, not a diagnosis. A change to the method keeps
+  `tests/triggers.test.mjs` passing, including no alert on made-up flares and leftovers re-checked for months
+  (`world`, `followAlong` in `tests/helpers/feelNotes.mjs`).
+- **A test is what tells** (`src/lib/feelTests.js`, `/feel/tests`): rounds with and without the food in a random
+  order, a dose ramp and rest days, each round comparing its own stretches; planned only with two weeks of pain
+  readings and started only once her pain is at its usual. The plan handed to whoever shops never mentions her
+  pain. What she avoids always carries a day to try it again.
 - **Anna's grades** are the family's only, and the academy never says a
   word about a dip: it cheers an A or a grade that went up, and is quiet
   otherwise.
@@ -77,6 +96,22 @@ and write the code fresh. SOAR's code belongs to the school.
   someone moves it into the fridge. What is crossed off is kept in the
   database (`fridge_got`), never on a device, so every phone sees the same
   list and a shop is never forgotten (decisions log, 2026-11-08).
+
+## The Kitchen's timers
+
+- **A timer is a wait the step's words name** (`stepTimers`, `src/lib/kitchen/stepTimers.js`,
+  `tests/timers.test.mjs`): one for each ("simmer 10 minutes, then rest 5 minutes" is two), never the
+  step's heading time, which is the whole step. A step with no time in its words gets one only
+  when it leaves the food in the oven, a pot or the fridge. Chopping and whisking get none. A wait
+  that turns halfway, or goes a side at a time, is two timers; waits that follow one another are a
+  chain (`then`), and the next is offered when the one before is done.
+- **On an iPhone or iPad the timer is the phone's own** (`src/lib/kitchen/phoneTimer.js`): a tap
+  runs the Team Hicks Timer shortcut with one line, the timer's name and minutes ("Roast · 20 min",
+  `timerLine`: the minutes its only number), so the Clock rings, named where its Start Timer takes a
+  Label, even with the app closed. Never a countdown or ring of ours on a phone that has the shortcut.
+- The app's own timer is for everything else. It lives in the shell (`<Timers />` in
+  `src/App.jsx`), never on one page, so it counts and rings wherever the cook is; an ended one
+  takes the whole screen and rings until someone stops it or adds time.
 
 ## The morning and evening lists
 
