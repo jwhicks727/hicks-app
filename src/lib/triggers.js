@@ -455,7 +455,7 @@ export function findTriggers(entries, { now = Date.now(), noticed = {}, confirme
     if (out.some((g) => g.kind === 'food' && g.direction === f.direction && f.members.includes(g.label))) out.splice(out.indexOf(f), 1)
   }
   const checked = { pain: tests.length, returns: returns.tests.length }
-  for (const f of out) f.lines = rationale(f, { checked })
+  for (const f of out) f.lines = rationale(f, { checked, now })
   const rank = (f) => (f.tier === 'likely' ? 0 : 1)
   out.sort((a, b) => rank(a) - rank(b) || (a.direction === 'trigger' ? 0 : 1) - (b.direction === 'trigger' ? 0 : 1) || a.q - b.q)
   const keptNoticed = {}, keptConfirmed = {}
@@ -614,7 +614,7 @@ const usualWords = (x) => (Math.abs(x) < 0.5 ? `your pain stayed near your usual
 const fmtUsual = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1))
 
 /** The reasons for a finding, a sentence each, from its own numbers. */
-export function rationale(f, { checked = {} } = {}) {
+export function rationale(f, { checked = {}, now = Date.now() } = {}) {
   const lines = []
   const fam = f.kind === 'family' ? familyOf(f.key) : null
   const who = f.kind === 'habit' ? HABITS[f.key].after : fam ? `you had ${fam.short}` : `you had ${lower(f.label)}`
@@ -670,7 +670,7 @@ export function rationale(f, { checked = {} } = {}) {
     if (c.daysLeft) need.push(`${days(c.daysLeft)} more`)
     if (c.alertDaysLeft) need.push(`six weeks of notes (${days(c.alertDaysLeft)} to go)`)
     const failed = !need.length && c.settled && c.ok === false
-    lines.push(`Not sure yet: first noticed ${c.since === dayAt(Date.now()) ? 'today' : shortDay(c.since)}. ${failed ? `Since then it hasn’t held up on its own (${plus(c.effect || 0)}), so it may fade.` : `To call it worth testing it has to hold up again on its own: ${need.length ? need.join(', ') : 'a little longer'}.`}`)
+    lines.push(`Not sure yet: first noticed ${c.since === dayAt(now) ? 'today' : shortDay(c.since)}. ${failed ? `Since then it hasn’t held up on its own (${plus(c.effect || 0)}), so it may fade.` : `To call it worth testing it has to hold up again on its own: ${need.length ? need.join(', ') : 'a little longer'}.`}`)
   }
   return lines
 }
