@@ -10,9 +10,9 @@ new entry; the old one stays. The working rules for every project are in
 
 The morning after the rain amounts went in, Home showed no inches and Our places only dashes: the card said
 "Open-Meteo isn't answering", so it was on the Weather Service's backup, which has no rain amounts, and Our places had
-no backup at all. Whether Open-Meteo was down or refusing the house's address (its free tier counts calls by address,
-and a big request counts as several) couldn't be checked from the build machine, whose network refuses the host.
-What the code showed:
+no backup at all. A few minutes later a small request opened on the same phone answered at once, so Open-Meteo was
+up and wasn't refusing the house's address: the likeliest cause is one request that failed (as the phone woke, say),
+unconfirmed, since the build machine's network refuses the host. What the code showed made one failure last:
 
 - **The backup stuck.** A Weather Service answer was kept a quarter hour like a full one, and it replaced the last good
   Open-Meteo copy on the phone. It is now kept two minutes (`keepFor`), so the full forecast is back within a couple of
