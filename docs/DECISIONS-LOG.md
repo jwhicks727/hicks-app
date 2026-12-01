@@ -107,6 +107,63 @@ person couldn't do in their head). Decided:
 - Every request has a place to wait: a save with no signal stays on the phone (under the drafts' prefix, so sign-out
   clears it) and is sent by itself.
 - Unverified: seen only with made-up notes, on a stand-in database, at 390px, 844 × 390 and a desktop, light and dark.
+## 2026-12-01 — Timers go to the phone's own Clock, chained
+
+Trying the first round, Jason asked for timers that start the phone's own timer, which actually notifies,
+instead of the app's; for "cook 10 minutes, turning halfway" to be two five-minute timers; for those, and
+waits that follow one another, to chain, offering the next when one is stopped; and for the phone's
+timers to carry their names.
+
+- **On an iPhone or iPad a tap hands the timer to the Clock** through a shortcut each phone makes once,
+  **Team Hicks Timer** (`src/lib/kitchen/phoneTimer.js`; `shortcuts://run-shortcut`). An iPhone gives a web
+  page no other way to start its Clock. Settings › Kitchen timers, and the first tap on a timer, show the
+  steps and a 1-minute try; only after "Yes, it started" do timers go there. Someone can choose the app's own timer on
+  their phone instead. A computer or an Android phone keeps the app's own (the 2026-11-21 entry): a web
+  page there can't start the phone's timer either.
+- **Each timer goes with its name**: the shortcut is given one line, "Roast · 20 min" (the name loses any
+  digits, so the minutes are its only number). Get Numbers from Input takes the minutes for Start Timer,
+  and the whole line goes to Start Timer's Label. The Clock labels timers (Jason's screenshot), but
+  Apple's forums, through iOS 26, say the Shortcuts action has no Label field, so the setup says to skip
+  that step if it isn't there. Unverified which it is on our phones. Either way the app keeps the names:
+  a strip above the tab bar lists what's on the phone with the time left, and each step says when its
+  timer will be done. A phone set up with the first, minutes-only steps is asked to make it again.
+- **A turn halfway, "turning once" or "3 minutes per side" is two timers**, one to the turn and one after
+  it (an odd minute goes to the second half; a wait too short to halve stays one).
+- **Chains**: the halves, the sides, and waits that follow one another in a step are chained (`then` in
+  `stepTimers`); a wait that runs alongside ("after 10 minutes, add the salmon") isn't. Stopping the app's
+  ended timer offers the next. A phone timer's next is offered once its time is up, because the app can't
+  see the Clock's timer stopped. The offer stays until it's started or turned down.
+- Unverified on a real iPhone: the shortcut steps' wording, whether a shortcut opened from the installed
+  app runs without asking, and whether two Start Timers from a shortcut run side by side on iOS 17 and
+  later (the Clock does keep several).
+
+---
+
+## 2026-11-21 — A timer for each wait, and one you can't miss
+
+Jason found the Kitchen's timers ineffective: a timer on every step, even where none was needed; only one on a
+step that waits twice; and so quiet they were easy to ignore. The causes were in the code: every step's heading
+time (`**2. (25 min)**`, the whole step, chopping and all) became its timer; one heading time meant one timer;
+the timers counted and rang only while a recipe page or cook mode was open; and the chime played once, through
+audio an iPhone keeps asleep until a tap wakes it.
+
+- **A timer is a wait the step's words name** (`stepTimers`, `src/lib/kitchen/stepTimers.js`): "roast 20–25
+  minutes", "simmer 10 minutes, then rest 5 minutes" give one each, labelled by the word that asks ("Roast", "Simmer").
+  A range runs to its low end and the alarm offers the rest. A step with no time in its words gets one only when
+  it hands the food to the oven, a pot or the fridge ("roast until it flakes"), for the step's time. Chopping,
+  whisking, a minute or seconds, a limit ("up to 2 hours"), how long something keeps and a rate get none.
+- **The timers live in the shell** (`<Timers />` in `src/App.jsx`), so one counts and rings on every screen.
+  The dock is big: the label, the dish (a link back to it), the time, a draining bar, +1 and a stop with Undo;
+  the last minute turns the Kitchen's red and breathes.
+- **An ended timer takes the whole screen and rings until someone stops it or adds time**: a kitchen-timer
+  beep every two seconds for ten minutes, a buzz where the phone has one, the tab's title blinking; then it
+  shows quietly, and two hours after it ended it is let go. The starting tap (and any tap while one runs) wakes
+  the sound; while it rings, an iPhone that knows `navigator.audioSession` is asked to play it as playback, as
+  its own Clock does, so the silent switch doesn't swallow it (and music pauses). The screen is kept awake while
+  any timer runs. Unverified on a real iPhone; and a web app can't ring while the phone is locked or the app is
+  closed: kept awake, it stays open.
+- **Recipes say their waits**: the Kitchen brief asks Claude to give each timed wait its minutes in the step's
+  words (needs the `claude` function deployed).
 
 ---
 

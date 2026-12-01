@@ -97,6 +97,22 @@ and write the code fresh. SOAR's code belongs to the school.
   database (`fridge_got`), never on a device, so every phone sees the same
   list and a shop is never forgotten (decisions log, 2026-11-08).
 
+## The Kitchen's timers
+
+- **A timer is a wait the step's words name** (`stepTimers`, `src/lib/kitchen/stepTimers.js`,
+  `tests/timers.test.mjs`): one for each ("simmer 10 minutes, then rest 5 minutes" is two), never the
+  step's heading time, which is the whole step. A step with no time in its words gets one only
+  when it leaves the food in the oven, a pot or the fridge. Chopping and whisking get none. A wait
+  that turns halfway, or goes a side at a time, is two timers; waits that follow one another are a
+  chain (`then`), and the next is offered when the one before is done.
+- **On an iPhone or iPad the timer is the phone's own** (`src/lib/kitchen/phoneTimer.js`): a tap
+  runs the Team Hicks Timer shortcut with one line, the timer's name and minutes ("Roast · 20 min",
+  `timerLine`: the minutes its only number), so the Clock rings, named where its Start Timer takes a
+  Label, even with the app closed. Never a countdown or ring of ours on a phone that has the shortcut.
+- The app's own timer is for everything else. It lives in the shell (`<Timers />` in
+  `src/App.jsx`), never on one page, so it counts and rings wherever the cook is; an ended one
+  takes the whole screen and rings until someone stops it or adds time.
+
 ## The morning and evening lists
 
 - **A list's words are its keeper's** (Early Bird and Night Owl, `src/places/lists/`):

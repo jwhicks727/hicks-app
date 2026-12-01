@@ -43,7 +43,7 @@ Built in this order, each part in daily use before the next.
 - [ ] A show for every season, as she paints them: Christmas, Advent,
       Lent, Easter, spring, summer, July 4th.
 - [x] A plan stays until it's put away: Weekly planner shows the newest list nobody has dismissed, with the recipes written from it (`week_plans.dismissed_at`, `week_plan_recipes`).
-- [x] World as a weather app: Weather at home with endless hour and day strips (back three weeks, ahead sixteen days; rain, inches and wind on each), Our places beside it (schools, recess flags, alerts, events coming up somewhere), the day, sky and air pages, every skyline moving, Joshua Tree, SoCal freeways, the Wild card's drawings and pictures.
+- [x] World as a weather app: Weather at home with endless hour and day strips (back three weeks, ahead sixteen days; rain, inches and wind on each, the inches printed under the chance as Weather Underground does, 0.29", and left blank on a dry hour or day), Our places beside it (schools, recess flags, alerts, events coming up somewhere), the day, sky and air pages, every skyline moving, Joshua Tree, SoCal freeways, the Wild card's drawings and pictures.
 - [x] The place on World tells why: how it differs from home right now, its light and time, tomorrow there (`placeStory.js`).
 - [x] World leads with one of our places each day (from an hour away
       outward, in turn): its sky, the hour by hour and the week there; home's
@@ -617,6 +617,11 @@ and the phases are in issue #19; what's built is ticked here.
       recipe page (three plates, cook check, ingredient pictures, timed
       steps, start-by time, ratings), cook mode, timers, the fridge and its
       Home card. Runs once `20261031230100_kitchen` has run.
+- [x] Timers for each wait a step's words name (none for chopping; a turn
+      halfway or a side at a time is two), chained so the next is offered.
+      On an iPhone they go to the phone's own Clock through the Team Hicks
+      Timer shortcut (Settings › Kitchen timers); elsewhere the app's own, in
+      the shell, with a full-screen alarm that rings until stopped.
 - [x] Keepers and unicorns (celebrated, and back on "Make it again"); the
       week's Probably buy and Check the pantry lists; each of us asked to rate
       in the days after a dinner.
