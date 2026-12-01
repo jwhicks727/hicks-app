@@ -17,6 +17,150 @@ keeps its name ("Roast · 20 min"), so a Label can take it if Apple adds one.
 
 ---
 
+## 2026-12-01 — The family challenges climb a ladder, start small and welcome us back
+
+Jason found the challenges too hard: "we just aren't that good yet". Even the easy ones asked every one of us to
+finish whole lists, they waited for two of us to finish a list on three days before starting, and their difficulty
+followed a fixed pattern whatever happened. He asked to start small (each of us ticking off at least one thing),
+build from there, and bounce back after a few weeks away with easy challenges and big celebrations. Decided
+(`src/lib/challenges.js`, tested):
+
+- **A ladder of six steps**, named for how a bird grows: Hatchlings (one tick at a time), Nestlings (a few ticks every
+  day, all of us), Fledglings (a whole list each), Flyers (both lists, together), High Flyers (early, on time, in a
+  row) and Soaring (the big ones). The old easy, medium and hard challenges are Flyers, High Flyers and Soaring;
+  Hatchlings, Nestlings and most of Fledglings are new, and the bottom two steps ask only for ticks.
+- **New kinds that ask only for ticks**: together, a number of things (anyone's ticks count); each of us, on our
+  own days; every one of us on the same day; and a whole list each, either one. A day of rest still counts as done.
+- **It moves on how we do.** Two wins on a step take us up one; two that get away in a row bring the next one a
+  step easier. A harder one that gets away (Admin can start any by hand) never pulls us down. Each step starts with
+  its gentlest and goes through the rest in order, never one of the last two.
+- **Welcome back.** After a week or more when fewer than two of us ticked anything, the next challenge is a welcome
+  back, the easiest there is, starting at once, with everyone who had a list in the last five weeks. One that gets
+  away is followed by another. Winning it is the biggest party in the app: the fanfare, twice the feathers, then
+  all our hummingbirds flying across the screen together. Then the ladder bounces back: one step below where we
+  were after a short break (under two weeks), Nestlings after a long one, and every win after that is a step up
+  until we're back where we were. A miss on the way up ends the bounce. A week was chosen over "a few weeks" so
+  coming back is always easy; the bounce makes it quick.
+- **They begin as soon as two of us have something on a list**, with the gentlest of all: each of us ticks off one
+  thing sometime in three days.
+- **Celebrated by what they mean.** A step up gets the rainbow gleam (a milestone) and "We're Nestlings now!";
+  wins on the bottom two steps rain twice the feathers; a tick that gets you there in an each-of-us challenge, or
+  adds to the family's count, says so on Home; the bird says hello to a welcome back; one that gets away says
+  kindly what's next ("We'll take the next one a step easier").
+- **Where we are is never stored.** Every device replays the challenges on the ladder (each run's spec holds the
+  step it was planned for, and a welcome back the step we were on and how long we were away) with how each day went,
+  so phones agree, and a run that's over counts as it stands before anyone has written it down. Runs from before
+  the ladder don't count: everyone starts at Hatchlings. A challenge planned the old way and still in play is
+  cancelled by a parent's phone (the database lets only parents cancel); one a parent started by hand is left.
+- **Shown on the family page** as a staircase of the six steps, ours filled and the one we're bouncing back to
+  ringed in gold; trophies are bronze, silver or gold by step. Home's ribbon says the step (or Welcome back), and
+  in an each-of-us challenge each person's box lights up in their own colour. Admin groups the challenges by step,
+  lets a parent move any to another step, and says where we are. Reports adds the step.
+- **The database** (`20261201180000_challenge_tiers.sql`) adds `family_challenges.tier` and `per_day` and lets in
+  the new kinds; `level` stays for rows written before.
+- Fixed on the way: Home's challenge ribbon linked to `/home/lists/challenges`, which isn't a page; it opens the
+  family page.
+## 2026-12-01 — The trigger finder, checked against the research: rotate don't shuffle, notice then confirm, and test
+
+Jason asked for a skeptic's look at the research on elimination diets and at our approach. What the research says, briefly:
+self-identified food triggers often don't survive blinded challenges (a blinded FODMAP reintroduction: about a quarter of
+patients reacted to plain glucose; a blinded wheat and gluten trial in IBS: similar reactions to wheat, gluten and a dummy);
+open challenges overcount, most for delayed and subjective symptoms such as pain; diary links can run backwards (migraine's
+premonitory cravings); the protocols that work restrict briefly and reintroduce one food at a time with a dose ramp and a
+washout; reactions can be dose-dependent and cumulative; starting during a flare flatters an elimination (regression to the
+mean); restriction carries real risk (nutrition, food anxiety, avoidant/restrictive eating) and belongs with a dietitian.
+
+Then the finder was tested on made-up notes built to fool it, and failed: with pain in multi-day flares and dinners eaten as
+leftovers for three or four days, 9 of 30 trigger-free histories raised a false "likely"; re-checked every three days for four
+months, 16 of 20 did (6 of 20 even with independent days). Day-by-day shuffling broke flares and leftovers apart, and every
+re-check was another chance for a fluke. Decided, everything Jason asked for except a helper for blinding:
+
+- **Rotate, don't shuffle** (`src/lib/triggers.js`): significance comes from sliding her food calendar along her pain
+  calendar by whole days (never whole weeks, so a weekly routine can't line up with itself), against the typical slide
+  (median and spread of the middle), which keeps flares and leftovers whole.
+- **Leftovers are one occasion** (`episodes`): "watching" needs three separate occasions, an alert five.
+- **Notice, then confirm** (`noticed`, `confirmed` in `feel_settings.prefs`): a pattern is first only noticed (silently, at a
+  loose bar); it is shown as "watching" at a stricter bar; it becomes an alert ("worth testing") only after six weeks of
+  notes, once it has held up again on its own in the three weeks and three occasions since it was noticed, in both halves of
+  her notes and when everything is weighed at once. Once confirmed it stays an alert while the evidence still stands, so it
+  doesn't flicker from week to week. Her usual is now the median of the seven days either side, which follows flares better.
+- **Measured after the change**: no alert in 90 trigger-free histories but one (flares and leftovers, strong flares,
+  independent days; re-checked every three days for four months); something shown under "watching" at the end of about 1 in
+  20. A real trigger eaten every nine days, raising the next day's pain, alerted on in 12 of 12 at +2 or +3 and 7 of 12 at
+  +1.5. A trigger eaten only as leftovers every two weeks shows as "watching" with good reasons but takes longer to confirm:
+  that is what a test is for.
+- **"Worth testing", never "this is it"**: a finding says it's a pattern in her notes, not a diagnosis, and comes with a way
+  to put it to the test.
+- **Tests are rounds, in a random order** (`src/lib/feelTests.js`, `/feel/tests`): from a suggestion (an alert, something
+  watched, something avoided long enough to try again) or her own "I want to try ___". Three rounds (or two), each a stretch
+  with the food (a little, a bit more, a normal amount, then two rest days for a slow reaction) and three days without, the
+  order picked at random each round; each round compares its own two stretches. A test can be planned only with two weeks of
+  pain readings, and its start waits while her pain is above her usual (no test begins in a flare). A slip takes a round out;
+  the verdict needs two rounds that count. The plan of what she'll need and when is shared as text, printed, or added to a
+  calendar for whoever shops and cooks (it says nothing of her pain). Not blinded: a helper who hides the food is left for
+  Jason to decide on.
+- **Better data in**: an optional amount per food (a tap in the tray: a lot, a little), quick notes (took something for the
+  pain, which leaves out the next six hours of readings; slept badly, a stressful day and her period, looked at like habits),
+  food families pooled (`src/lib/foodFamilies.js`, with look-alikes kept out: almond milk is not dairy), a Kitchen recipe she
+  ate counted as its ingredients, and a check-in at steady times ("how's the pain right now", a 0 welcome) on Food & Feel and
+  on Home's card. One migration, additive: `feel_entries.portions` and `tags`.
+- **Safety rails**: what she's avoiding is a list with a day to try each again (six weeks); three or more, and the screen
+  suggests going over it with her doctor or a dietitian.
+- Unverified: all of this is on made-up notes and a stand-in database; nothing yet on Laurie's phone.
+
+---
+
+## 2026-11-30 — Food & Feel: Laurie's food and pain notes, and a trigger finder that says why
+
+Jason asked for a food and pain journal for Laurie, quick to use several times a day, that learns her usual foods and her
+words for pain as buttons "without new code or migrations", with surprises to make it a pleasure. Then: it should find
+likely triggers as they emerge and alert her with its reasons, but only for a real trend, across many variables at once
+over time ("You didn't eat ginger for 10 days before 12/15; that day you had some and your pain spiked", or reasoning a
+person couldn't do in their head). Decided:
+
+- **Health notes, kept like a journal.** `feel_entries` and `feel_settings` are readable and writable by their keeper only:
+  no parent override, no family read, no report anywhere, no Edge Function reads them, and nothing goes to Claude
+  (`tests/migrations.test.mjs`, `tests/triggers.test.mjs`). Anyone in the family can keep one; Laurie is the first.
+  Home's card shows only that she keeps it and that a pattern is waiting, never a food, number or word.
+- **Learning is a reading of her own entries, on the phone** (`src/lib/feel.js`): anything written on two different days in
+  ninety becomes a button by itself, ordered for the hour (her breakfast things first in the morning); the same plate three
+  times becomes "Your usual breakfast". The database keeps only what she chose by hand (a button added or taken away),
+  in one open `prefs` column, so new kinds of learning need no migration. Jason's seven foods start the food buttons; a
+  common set of pain words and places starts the others, and her own replace them as she writes.
+- **The trigger finder runs on her phone, in a worker** (`src/lib/triggers.js`, `src/lib/triggerWorker.js`), never on a
+  server and never through Claude: her pain is her most private data, the method has to be checkable, and an AI's guess
+  is no test of a trend. How it keeps to real trends:
+  - each reading is measured against her own usual (the median of the ten days either side, not that day, and the
+    average for that part of the day), so flare weeks and harder evenings aren't blamed on food;
+  - every food on three days or more, and three habits worked out from the times she writes (eating after 8:30 pm,
+    nothing before 11, six hours without food), is checked within a few hours, the next day and two days later, with a
+    day as the unit; a day with no food written is never read as "didn't eat it";
+  - each is tested by a seeded, studentized permutation test (the same notes give the same answer on every phone), and
+    the bar is raised for how many things were compared (Benjamini-Hochberg, by family: pain, coming back to a food,
+    kinds of pain);
+  - "likely" also needs at least five days with it, a difference of a whole point or more, the same direction in both
+    halves of her notes, and a share of its own when every food is weighed at once (a ridge regression); a food always
+    eaten with another is one finding for the pair, said as not yet told apart, and a food cleared on its own days is
+    left out in favour of the one that isn't;
+  - coming back to a food after a week or more without it (while still writing what she ate) is counted against how
+    often pain rises after coming back to any other food (the ginger story), and which words and places come more often
+    afterwards is checked, crediting a food only for what stronger ones don't explain.
+  On made-up notes: no alert in 60 runs of pure noise (two weak "watching" notes, since tightened); a next-day rise of
+  1.5 points from eight times over ten weeks found every time; a rise of one point found in about half. Two biases found
+  and fixed while testing: a median of whole-number pain put evening readings half a point off (dinner foods looked like
+  triggers), and a single evening reading was treated as being as steady as a day's average.
+- **Alerts only for "likely"**, each with every reason in words (`rationale`), how sure ("Strong" or "Likely", with fluke
+  odds allowing for everything compared) and "a pattern in your own notes, not a diagnosis". Weaker signals are kept
+  under "Watching, not sure yet", with roughly how many more days would tell. It starts after two weeks with thirty
+  readings, and says how far along it is until then.
+- **Put it to the test**: a week without a likely trigger, then once more, compared with the two weeks before; one at a time.
+- **The surprises**: food buttons wear their Food Icon Pack drawings; the gentlest week in five gets the rainbow gleam
+  (good news only: a harder week says nothing, as the academy never mentions a dip); a short kind word after each one kept,
+  gentler after a hard reading; after a reading of 7 or more, a minute to breathe over one of her paintings (shown whole and
+  framed, swelling a little with each breath, still under less motion); the day's pain as a line; a report for the doctor.
+- Every request has a place to wait: a save with no signal stays on the phone (under the drafts' prefix, so sign-out
+  clears it) and is sent by itself.
+- Unverified: seen only with made-up notes, on a stand-in database, at 390px, 844 × 390 and a desktop, light and dark.
 ## 2026-12-01 — Timers go to the phone's own Clock, chained
 
 Trying the first round, Jason asked for timers that start the phone's own timer, which actually notifies,

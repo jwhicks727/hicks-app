@@ -8,6 +8,9 @@ const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLineca
 export const APPS = [
   { key: 'journal', to: '/journal', name: 'Journal', sub: 'Yours alone', colours: ['#B49AD0', '#6B4A8E'],
     icon: <g {...S}><rect x="5" y="3.5" width="14" height="17" rx="2.2" /><path d="M8.5 3.5v17" /><path d="M11.5 8.5h4.5M11.5 12h4.5M11.5 15.5h2.5" /></g> },
+  // A bowl with a heart rising from it (drawn for the app on the tabs' 24-unit grid)
+  { key: 'feel', to: '/feel', name: 'Food & Feel', sub: 'Meals and pain, yours alone', colours: ['#D2CC8C', '#78772F'],
+    icon: <g {...S}><path d="M3.5 12.5h17a8.5 7 0 0 1-17 0z" /><path d="M8.5 20.5h7" /><path d="M12 9.2s-3.4-2-3.4-4.1c0-1.2.9-2 2-2 .6 0 1.1.3 1.4.8.3-.5.8-.8 1.4-.8 1.1 0 2 .8 2 2 0 2.1-3.4 4.1-3.4 4.1z" /></g> },
   { key: 'academy', to: '/academy', name: 'The Academy', sub: 'Anna’s school', colours: ['#F2C14E', '#C47A12'],
     icon: <g {...S}><path d="M3.5 20.5h17M5 20.5V11l7-4.5 7 4.5v9.5" /><path d="M10 20.5v-4.5h4v4.5" /><path d="M12 6.5V2.5l3.5 1.2L12 5" /><circle cx="12" cy="11.5" r="1.4" /></g> },
   { key: 'lifelist', to: '/lifelist', name: 'Life List', sub: 'Birds, trips, parks', colours: ['#7FC6C2', '#2E7F86'],
