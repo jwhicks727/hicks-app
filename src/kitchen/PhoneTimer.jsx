@@ -34,7 +34,7 @@ export function PhoneTimerSetup({ onSettled }) {
       <ol>
         <li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li>
         <li>Tap the name at the top, choose <b>Rename</b>, and call it <b>{SHORTCUT_NAME}</b>, exactly.</li>
-        <li>Tap <b>Search</b>, type <b>Get Numbers from Input</b>, and tap it. In “Get numbers from Input”, tap <b>Input</b> and choose <b>Shortcut Input</b>.</li>
+        <li>Tap <b>Search</b>, type <b>Get Numbers from Input</b>, and tap it. In “Get numbers from Input”, tap <b>Input</b> and choose <b>Shortcut Input</b>. (Shortcuts adds a “Receive … from Nowhere” line above it by itself: leave it as it is.)</li>
         <li>Search again for <b>Start Timer</b> and tap it (it’s the Clock’s). In “Start a Timer for Duration minutes”, tap <b>Duration</b> and choose <b>Numbers</b> from the bar above the keyboard. Leave it in minutes.</li>
         <li>Only if Start Timer has an arrow to show more: tap it, tap <b>Label</b> and choose <b>Shortcut Input</b>, to name the timer. (iOS 26 has no Label there: skip this, and the app shows the names.)</li>
         <li>Tap <b>Done</b>.</li>
