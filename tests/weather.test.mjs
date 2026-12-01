@@ -62,7 +62,7 @@ test('many places in one request, each read back in its own time', async () => {
 })
 
 test('every hour and day carries its rain chance, inches and wind, past and future', async () => {
-  const { shapeTimeline, inchWords, windTurn, forecastUrl, PAST_DAYS } = await import('../src/lib/weather.js')
+  const { shapeTimeline, inchWords, inchMark, inchSpoken, windTurn, forecastUrl, PAST_DAYS } = await import('../src/lib/weather.js')
   const t = ['2026-10-30T23:00', '2026-10-31T00:00', '2026-10-31T01:00']
   const json = {
     hourly: { time: t, temperature_2m: [60, 58, 57], precipitation_probability: [10, 60, 90], precipitation: [0, 0.031, 0.2], wind_speed_10m: [4, 9, 14], wind_gusts_10m: [8, 18, 30], wind_direction_10m: [90, 180, 270], weather_code: [0, 61, 63], is_day: [0, 0, 0] },
@@ -73,6 +73,10 @@ test('every hour and day carries its rain chance, inches and wind, past and futu
   assert.deepEqual([timeline[1].rain, timeline[1].inches, timeline[1].wind, timeline[1].gusts, timeline[1].dir], [60, 0.03, 9, 18, 180])
   assert.deepEqual([allDays[0].past, allDays[1].today, allDays[1].rain, allDays[1].inches, allDays[1].wind], [true, true, 90, 0.23, 15])
   assert.equal(inchWords(0), ''); assert.equal(inchWords(0.004), 'a trace'); assert.equal(inchWords(0.2), '0.20 in')
+  // The strips print inches as a weather site does, under the chance: 0.29", nothing when it rounds to none
+  assert.equal(inchMark(0.29), '0.29"'); assert.equal(inchMark(0.2), '0.20"'); assert.equal(inchMark(0.006), '0.01"'); assert.equal(inchMark(1.234), '1.23"')
+  assert.deepEqual([inchMark(0), inchMark(0.004), inchMark(null), inchMark(undefined), inchMark(NaN)], ['', '', '', '', ''])
+  assert.equal(inchSpoken(0.05), '0.05 inches of rain'); assert.equal(inchSpoken(0), '')
   assert.equal(windTurn(270), 90) // a west wind blows east
   const u = new URL(forecastUrl({ lat: 34.09, lng: -117.43, past: PAST_DAYS, days: 16 }))
   assert.equal(u.searchParams.get('past_days'), '21'); assert.equal(u.searchParams.get('forecast_days'), '16'); assert.match(u.searchParams.get('hourly'), /precipitation,/)

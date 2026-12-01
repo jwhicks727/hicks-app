@@ -55,7 +55,7 @@ export function HoursList({ hours }) {
           <span className="wx-h">{h.label}</span>
           <WeatherIcon pic={h.pic} size={26} label={h.words} />
           <b>{Math.round(h.temp)}°</b>
-          <RainWind rain={h.rain} inches={h.inches} wind={h.wind} gusts={h.gusts} dir={h.dir} compact quiet />
+          <RainWind rain={h.rain} inches={h.inches} wind={h.wind} gusts={h.gusts} dir={h.dir} past={h.past} quiet />
         </li>
       ))}
     </ol>
