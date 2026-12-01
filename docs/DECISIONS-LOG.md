@@ -6,6 +6,17 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-01 — The shortcut's steps, as iOS 26 shows them
+
+Jason built the Team Hicks Timer shortcut and sent a screenshot. On iOS 26 the actions read "Get numbers from
+Input" and "Start a Timer for Duration minutes": Input has to be set to Shortcut Input, and Duration to Numbers.
+Start a Timer has no Label (no arrow to show more), which settles what the entry below left unverified: the
+Clock's timers go unnamed from a shortcut, and the names are only in the app (the strip above the tab bar,
+and each step's "done" time). The setup's steps now say what the phone shows. The line sent to the shortcut
+keeps its name ("Roast · 20 min"), so a Label can take it if Apple adds one.
+
+---
+
 ## 2026-12-01 — Timers go to the phone's own Clock, chained
 
 Trying the first round, Jason asked for timers that start the phone's own timer, which actually notifies,

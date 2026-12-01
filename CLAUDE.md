@@ -88,8 +88,8 @@ and write the code fresh. SOAR's code belongs to the school.
   chain (`then`), and the next is offered when the one before is done.
 - **On an iPhone or iPad the timer is the phone's own** (`src/lib/kitchen/phoneTimer.js`): a tap
   runs the Team Hicks Timer shortcut with one line, the timer's name and minutes ("Roast · 20 min",
-  `timerLine`: the minutes its only number), so the Clock rings, named where its Start Timer takes a
-  Label, even with the app closed. Never a countdown or ring of ours on a phone that has the shortcut.
+  `timerLine`: the minutes its only number), so the Clock rings even with the app closed. iOS 26's
+  Start Timer takes no Label, so the names are the app's (named on the Clock if one ever appears). Never a countdown or ring of ours on a phone that has the shortcut.
 - The app's own timer is for everything else. It lives in the shell (`<Timers />` in
   `src/App.jsx`), never on one page, so it counts and rings wherever the cook is; an ended one
   takes the whole screen and rings until someone stops it or adds time.
