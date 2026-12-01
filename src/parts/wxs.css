@@ -20,9 +20,12 @@
 .wxs-h { display: grid; justify-items: center; font-size: 12px; font-weight: 800; white-space: nowrap; line-height: 1.15; min-height: 28px; }
 .wxs-h em { font-style: normal; font-weight: 700; color: var(--muted); font-size: 11px; }
 .wxs-t { font-size: 17px; white-space: nowrap; } .wxs-t small { margin-left: 4px; font-weight: 700; color: var(--muted); font-size: 13px; }
-.wxs-rain { font-size: 12px; font-weight: 850; color: #2F5FA8; white-space: nowrap; }
-:root[data-theme="dark"] .wxs-rain { color: #8DB4F0; }
-.wxs-in { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; min-height: 14px; }
+/* The chance with its drop, and under it the inches (0.03"), both in the rain's blue as a weather site prints
+   them; an empty line keeps its height, so the lines sit level from cell to cell */
+.wxs-rain { display: inline-flex; align-items: center; gap: 3px; height: 18px; line-height: 18px; font-size: 12px; font-weight: 850; color: #2F5FA8; white-space: nowrap; }
+.wxs-drop { flex: none; width: 8px; height: 10px; fill: currentColor; }
+.wxs-in { height: 18px; line-height: 18px; font-size: 12px; font-weight: 750; color: #2F5FA8; white-space: nowrap; }
+:root[data-theme="dark"] .wxs-rain, :root[data-theme="dark"] .wxs-in { color: #8DB4F0; }
 .wxs-wind { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 800; white-space: nowrap; color: #3E7A4C; }
 :root[data-theme="dark"] .wxs-wind { color: #8FCB9F; }
 .wxs-wind small { font-weight: 700; color: var(--muted); font-size: 10px; }
@@ -45,7 +48,6 @@ html[data-motion="less"] .wxs-scroll { scroll-behavior: auto; }
 .wx-row-link { position: absolute; inset: 0; border-radius: var(--r-control); z-index: 1; }
 .wx-row-link:hover, .wx-row-link:focus-visible { background: color-mix(in srgb, var(--tint) 9%, transparent); outline: none; }
 .wx-hours li { width: 58px; }
-.wx-hours .wxs-in { min-height: 12px; }
 /* Our places card (OurPlaces.jsx) */
 .op-schools { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .op-schools a { display: grid; justify-items: center; gap: 1px; height: 100%; padding: 8px 4px 8px; border-radius: var(--r-control); border-top: 4px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--card)); color: var(--ink); text-decoration: none; text-align: center; }
@@ -90,8 +92,9 @@ html[data-motion="less"] .wxs-scroll { scroll-behavior: auto; }
 .wxd-t i { font-style: normal; color: var(--muted); font-weight: 600; }
 .wxd-t small { font-size: 16px; font-weight: 700; color: var(--muted); }
 .wxd-rain { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 850; color: #2F5FA8; white-space: nowrap; }
-.wxd-rain svg { width: 9px; height: 11px; fill: currentColor; }
-:root[data-theme="dark"] .wxd-rain { color: #8DB4F0; }
+.wxd-rain svg { width: 9px; height: 11px; }
+.wxd-in { height: 18px; line-height: 18px; margin-top: -2px; font-size: 13px; font-weight: 800; color: #2F5FA8; white-space: nowrap; }
+:root[data-theme="dark"] .wxd-rain, :root[data-theme="dark"] .wxd-in { color: #8DB4F0; }
 .wxd-graph { display: block; margin-top: 6px; overflow: visible; }
 .wxd-night { fill: color-mix(in srgb, var(--ink) 7%, transparent); }
 .wxd-grid { stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: .8; stroke-dasharray: 3 3; }
