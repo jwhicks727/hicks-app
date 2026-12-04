@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { fetchAll } from '../lib/useCalendar.js'
+import { tidyRooms } from '../lib/rooms.js'
 
 // Everything at Anna's academy, read as the signed-in member (the family
 // builds it together; the database keeps it to the three of us). Pictures
 // the family added are shown through signed links from the private bucket.
+// A room's name and a task's words show their rooms the one way (B10, src/lib/rooms.js).
 
 export function useAcademy(session) {
   const [state, setState] = useState({ settings: null, rooms: [], tasks: [], goals: [], grades: [], cheers: [], assets: [], loaded: false, error: null })
@@ -24,7 +26,7 @@ export function useAcademy(session) {
     ]).then((rs) => {
       if (!live) return
       const [st, ro, ta, go, gr, ch, as] = rs
-      setState({ settings: st.data || null, rooms: ro.data || [], tasks: ta.data || [], goals: go.data || [], grades: gr.data || [], cheers: ch.data || [], assets: as.data || [], loaded: true, error: (rs.find((r) => r.error) || {}).error?.message || null })
+      setState({ settings: st.data || null, rooms: (ro.data || []).map((r) => ({ ...r, name: tidyRooms(r.name, { room: true }) })), tasks: (ta.data || []).map((t) => ({ ...t, title: tidyRooms(t.title), subject: tidyRooms(t.subject) })), goals: go.data || [], grades: gr.data || [], cheers: ch.data || [], assets: as.data || [], loaded: true, error: (rs.find((r) => r.error) || {}).error?.message || null })
     })
     return () => { live = false }
   }, [session, n])

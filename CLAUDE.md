@@ -376,6 +376,10 @@ licence nobody wrote down.
   days are only ever read from the database. Tests pin known years.
 - **A place's stylesheet** sits beside its screens and is imported by them;
   `styles.css` loads first (`src/main.jsx`), so a place's rule wins a tie.
+- **A room is written without its hyphen**: B10, never B-10 (`tidyRooms`, `src/lib/rooms.js`,
+  `tests/rooms.test.mjs`; decisions log 2026-12-04). Words that can hold a room (an event, an academy
+  room's name, a task) are shown through it, never rewritten in the database; a new screen showing such
+  words uses it too. A grade span, a road or a rating (K-5, I-10, PG-13) is never a room.
 - **A job that's waiting gets the shine** (`.shine`, the count on its face,
   straight to the job): only while there is something to do, at most one per
   screen. A rainbow gleam is for something wonderful, never a job.

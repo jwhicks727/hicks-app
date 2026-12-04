@@ -1,6 +1,7 @@
 import { onePerPerson, sameDaysOnce } from './cal/people.js'
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
+import { tidyEvent } from './rooms.js'
 
 /** Every row of a query, a thousand at a time: Supabase stops at 1000 without saying. */
 export async function fetchAll(build, size = 1000) {
@@ -35,7 +36,7 @@ export function useFamily(session) {
   return { ...state, reload: () => setN((x) => x + 1) }
 }
 
-/** Approved events that touch the days from `from` to `to`. */
+/** Approved events that touch the days from `from` to `to`, their rooms written the one way (src/lib/rooms.js). */
 export function useEvents(session, from, to) {
   const [state, setState] = useState({ events: [], error: null })
   useEffect(() => {
@@ -45,13 +46,13 @@ export function useEvents(session, from, to) {
       .select('id, source_id, title, starts_on, ends_on, starts_at, ends_at, kind, for_whom, notes, place, lat, lng, outdoors')
       .eq('status', 'approved').lte('starts_on', to).gte('ends_on', from)
       .order('starts_on').order('id'))
-      .then(({ data, error }) => { if (live) setState({ events: data || [], error: error ? error.message : null }) })
+      .then(({ data, error }) => { if (live) setState({ events: (data || []).map(tidyEvent), error: error ? error.message : null }) })
     return () => { live = false }
   }, [session, from, to])
   return state
 }
 
-/** One event, by id. */
+/** One event, by id, its rooms written the one way. */
 export function useEvent(session, id) {
   const [state, setState] = useState({ event: null, loaded: false, error: null })
   const [n, setN] = useState(0)
@@ -59,7 +60,7 @@ export function useEvent(session, id) {
     let live = true
     if (!supabase || !session || !id) { setState({ event: null, loaded: Boolean(session === null), error: null }); return undefined }
     supabase.from('calendar_events').select('*').eq('id', id).maybeSingle()
-      .then(({ data, error }) => { if (live) setState({ event: data || null, loaded: true, error: error ? error.message : null }) })
+      .then(({ data, error }) => { if (live) setState({ event: tidyEvent(data) || null, loaded: true, error: error ? error.message : null }) })
     return () => { live = false }
   }, [session, id, n])
   return { ...state, reload: () => setN((x) => x + 1) }

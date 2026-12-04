@@ -6,6 +6,24 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-04 — A room is written without its hyphen
+
+Jason: "Anyplace a room is shown in the app, don't show a hyphen: B10 instead of B-10." Rooms come in words others
+wrote (a school's calendar, a flyer Claude read, an event someone typed, a room Anna named in her academy), so each is
+tidied as it is shown, by `tidyRooms` (`src/lib/rooms.js`, `tests/rooms.test.mjs`): the letters and number run
+together, the letters in capitals (B10, AB102, 10B). It happens as the words are shown, so the rooms already in the
+calendar are tidied too and nothing needed a migration: nothing in the database is rewritten, though an event or a room
+someone edits is saved as it was shown.
+
+A code counts as a room only when the words say so: after "room" (homeroom, classroom, "rooms B-10 and B-12"), "rm"
+or "portable"; anywhere in an academy room's own name; or standing alone (a whole part of the words, in brackets, or
+after "in", "at" or "@"). School calendars are full of codes that look the same and aren't rooms, so alone a code is
+never a grade span, a road or a rating (K-5, TK-2, I-10, SR-210, PG-13), and a number on both sides (2-14) keeps its
+hyphen: without it, it would read as a different room. It covers calendar events (title, place, notes) wherever they
+are listed, the calendar read from a picture before it is kept, and the academy's room names and tasks.
+
+---
+
 ## 2026-12-01 — Every command for Jason starts on the right branch
 
 Jason ran the line for a migration, and `git pull` updated the branch his clone was left on (an older one, already
