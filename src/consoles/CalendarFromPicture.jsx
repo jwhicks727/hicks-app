@@ -5,6 +5,7 @@ import Dropzone from '../ui/Dropzone.jsx'
 import { askClaude, prepareUpload } from '../lib/claude.js'
 import { useDraft } from '../lib/useDraft.js'
 import { cleanReading, eventRows } from '../lib/cal/fromPicture.js'
+import { tidyRooms } from '../lib/rooms.js'
 
 const fmt = (d) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
 const KIND = { no_school: 'No school', school: 'School', event: 'Event', other: 'Event' }
@@ -67,7 +68,7 @@ export default function CalendarFromPicture({ members, onAdded }) {
                 <label>
                   <input type="checkbox" checked={d.picked.includes(i)} onChange={() => toggle(i)} />
                   <span className="fig">{fmt(e.starts_on)}{e.ends_on !== e.starts_on ? ` – ${fmt(e.ends_on)}` : ''}{e.time ? ` · ${e.time}` : ''}</span>
-                  <b>{e.title}</b>
+                  <b>{tidyRooms(e.title)}</b>
                   <em className={'pic-kind ' + e.kind}>{KIND[e.kind]}</em>
                 </label>
               </li>
