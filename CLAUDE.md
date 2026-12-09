@@ -235,7 +235,9 @@ licence nobody wrote down.
   wheel, a stream, a fire, a lake, fruit, a blossom, gold, else the wind, a sunbeam, a whirl or a garland). The witch is in no
   other season and her leaves never stand in for another's. A new show finds its own motion and its own thing in the
   painting, uses only pieces cut from that painting on the phone, never alters it, and plays only where a painting hangs in
-  view. Home's painting always comes from `pickPainting`; a season with none of her paintings has no show.
+  view. Home's painting always comes from `pickPainting`; a season with none of her paintings has no show, except that
+  Advent and Christmas hang winter's until one is tagged for them (`FILL_IN`, `rotationOf`; decisions log 2026-12-09).
+  No other season borrows.
 - **Every show has the witch's shape** (`src/shell/HarvestShow.jsx`, `src/lib/leads.js`, `src/shell/harvest/lead.js`,
   `linger.js`): it starts at the top of Home, something gorgeous made of the painting carries you down to it with the page
   following (never above where it started; a scroll, touch or key lets go), the painting's own show plays where it lands, and
@@ -243,6 +245,17 @@ licence nobody wrote down.
   It is about bringing the paintings into the app, not only animating them: a new show brings all three, each its own kind of
   motion (never another's leaf falling again), and may play with Home itself (the cards' edges) but only reads the page,
   never moves or changes it.
+- **Winter's shows can be played with** (`src/shell/winter/`, `src/lib/winter.js`, `src/lib/playable.js`; decisions log
+  2026-12-09): winter's (and Advent's and Christmas's) paintings get their own six shows, read from the painting (lamplight,
+  starlight, the cardinal, ice, the snow globe, frost). Once one has played, Home's painting takes a tap, a swipe or a key
+  (`.pf-touch`, a real button whose label says what it does) and the show answers in its own way; the card's gallery link
+  still opens the gallery, and the shows' layers never take a tap. A new winter show adds its `toy` and its words in `TOUCH`.
+  The globe also feels a shake of the phone (`src/shell/winter/shake.js`): read only while the app is open and the painting
+  is in view, compared at once and forgotten (`shakeMeter`), never kept or sent; an iPhone is asked only from a tap. What is
+  in the painting (its glass, frost, dusk, stars, a bird and the patch over its place) is drawn in `.wn-under`, under the
+  tab bar, as the painting is; what travels the page stays in `.hv-layer`. A bird that leaves its place takes its own eye
+  and beak, never its branch, and its place is covered by her painting from just beside it where the paint carries on
+  best (`coverShift`), never by anything made up.
 - **A painting's pieces are its own painted things** (`tracePieces`): traced from the painting by colour, never cut by a line
   across it; her painting may be hidden for a moment while its pieces come together, and is always shown again.
 - **The swirling light** (`GlowWrap` in `src/ui/Glow.jsx`) is for

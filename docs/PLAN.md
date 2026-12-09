@@ -37,11 +37,23 @@ Built in this order, each part in daily use before the next.
       colours. Settings can try another season's show, names the painting on Home
       for it with its place in the rotation ("3 of 10"), and Next painting
       moves on to the next one.
+- [x] Winter's shows (2026-12-09): from winter's paintings, and Advent's and
+      Christmas's until she tags paintings for them, the phone chooses one of six:
+      lamplight (dusk falls and her windows light one by one), starlight (her
+      stars twinkle, her moon glows, a shooting star), the cardinal (her red bird
+      flies out, loops the painting and hops home), ice (figure eights carved in
+      her frozen pond), the snow globe (her snow swirls and settles) or frost
+      (frost of her palest paint creeps over the glass and melts). Once it has
+      played, the painting can be played with: a tap, a swipe or a key plays
+      again in the show's own way, and the globe feels a shake of the phone
+      (read and forgotten, never kept). Tuned on stand-in scenes only: still to
+      try with her fifteen winter paintings and on a phone.
 - [x] Home's **Art** card: Laurie's painting with Anna's newest drawing taped
       over a corner, each a tap from its gallery; "A gust" in autumn, and
       Anna's paper flutters in every gust (2026-11-05).
-- [ ] A show for every season, as she paints them: Christmas, Advent,
-      Lent, Easter, spring, summer, July 4th.
+- [ ] A show for every season, as she paints them: Christmas and Advent
+      (winter's paintings and shows until she paints their own), Lent, Easter,
+      spring, summer, July 4th.
 - [x] A plan stays until it's put away: Weekly planner shows the newest list nobody has dismissed, with the recipes written from it (`week_plans.dismissed_at`, `week_plan_recipes`).
 - [x] World as a weather app: Weather at home with endless hour and day strips (back three weeks, ahead sixteen days; rain, inches and wind on each, the inches printed under the chance as Weather Underground does, 0.29", and left blank on a dry hour or day), Our places beside it (schools, recess flags, alerts, events coming up somewhere), the day, sky and air pages, every skyline moving, Joshua Tree, SoCal freeways, the Wild card's drawings and pictures.
 - [x] The place on World tells why: how it differs from home right now, its light and time, tomorrow there (`placeStory.js`).

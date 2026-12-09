@@ -7,6 +7,10 @@ import { cropFor } from '../../lib/paintings.js'
 import { along } from '../../lib/waterway.js'
 import { leadSeconds, cameraTo, smooth, samara, skipping, skipTouches, alongLine, fusePath, plinkoPath, plinkoAt, hopStops, hopAt, murmur, swag, buntingAnchors } from '../../lib/leads.js'
 import { makeLeaf, baseSize, clamp, ease } from './kit.js'
+import { pagePoint, frameAt, place, show, dab, canvasOf } from './pieces.js'
+import { WINTER } from '../winter/index.js'
+
+export { pagePoint, dab, canvasOf }
 
 const TAU = Math.PI * 2
 
@@ -28,15 +32,9 @@ export function camera() {
   }
 }
 
-/** A point in her painting (fractions of it) on the page, through the frame's crop. */
-export function pagePoint(el, p, fx, fy) {
-  const r = el.getBoundingClientRect(), c = cropFor(p, el.clientWidth, el.clientHeight, p.focus)
-  return { x: r.left + c.left + fx * c.width, y: r.top + window.scrollY + c.top + fy * c.height }
-}
-const frameAt = (el, fx, fy) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width * fx, y: r.top + window.scrollY + r.height * fy } }
-
 /** Where each lead lands: the place in the painting its show starts from. */
 function landing(style, el, p, look, parts) {
+  if (WINTER[style]) return WINTER[style].land(el, p, look, parts)
   if (style === 'stream' && look.way) { const q = along(look.way, 0); return pagePoint(el, p, q.x, q.y) }
   if (style === 'embers' && look.fire) return pagePoint(el, p, look.fire.x, look.fire.y)
   if (style === 'lake' && look.mirror) return pagePoint(el, p, 0.5, look.mirror.y + (1 - look.mirror.y) * 0.4)
@@ -52,26 +50,6 @@ function cardsOnTheWay(el, top, bottom) {
     .filter((c) => c.x1 - c.x0 > 120 && c.y0 > top + 30 && c.y1 < bottom - 30).sort((a, b) => a.y0 - b.y0)
 }
 
-/** A piece at a page point: translate to the screen, then turn; transforms only. */
-function place(node, x, y, q = {}) {
-  node.el.style.transform = `translate3d(${(x - node.w / 2).toFixed(1)}px, ${(y - window.scrollY - node.h / 2).toFixed(1)}px, 0) rotate(${(q.rot || 0).toFixed(1)}deg) rotateX(${(q.tilt || 0).toFixed(1)}deg) rotateY(${(q.yaw || 0).toFixed(1)}deg) scale(${(q.k == null ? 1 : q.k).toFixed(3)})`
-}
-const show = (node, op) => { node.el.style.opacity = clamp(op).toFixed(3) }
-
-/** A soft round piece of the painting (its water, its flame), as a small canvas: her pixels under a round soft edge. */
-export function dab(layer, bmp, fx, fy, size, d) {
-  const c = document.createElement('canvas'), S = 40
-  c.width = c.height = S
-  const g = c.getContext('2d')
-  g.drawImage(bmp, fx * bmp.width - size / 2, fy * bmp.height - size / 2, size, size, 0, 0, S, S)
-  g.globalCompositeOperation = 'destination-in'
-  const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2)
-  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)')
-  g.fillStyle = gr; g.fillRect(0, 0, S, S)
-  c.className = 'hv-piece'; c.style.width = c.style.height = `${d}px`; c.style.opacity = '0'
-  layer.appendChild(c)
-  return { el: c, w: d, h: d }
-}
 /** A leaf of hers as a shadow: its shape filled with a soft dark (for the dappled light), drawn once its sheet has loaded. */
 export function shadowLeaf(layer, sh, bi, k) {
   const box = sh.boxes[bi % sh.boxes.length], c = document.createElement('canvas')
@@ -84,14 +62,6 @@ export function shadowLeaf(layer, sh, bi, k) {
   layer.appendChild(c)
   return { el: c, w, h }
 }
-export const canvasOf = (layer, pc, s) => {
-  const c = document.createElement('canvas'); c.width = pc.w; c.height = pc.h
-  c.getContext('2d').putImageData(new ImageData(pc.rgba, pc.w, pc.h), 0, 0)
-  c.className = 'hv-piece'; c.style.width = `${pc.w * s}px`; c.style.height = `${pc.h * s}px`; c.style.opacity = '0'
-  layer.appendChild(c)
-  return { el: c, w: pc.w * s, h: pc.h * s }
-}
-
 // ---- Each show's lead: make(env) gives { update(t, dt, now, E), leadY(t, E) } and puts its pieces in env.nodes -----------
 const LEADS = {
   // A river of her own painted water flows down the page in wide bends, her leaves riding it, and pours into her stream
@@ -264,7 +234,7 @@ const LEADS = {
 /** Where each lead starts: at the top of the screen. */
 function startOf(style) {
   const vw = window.innerWidth, y = window.scrollY + window.innerHeight * 0.06
-  const x = { stream: 0.5, golden: 0.5, lake: 0.18, tumble: 0.3, petals: 0.8, embers: 0.05, beam: 0.3, whirl: 0.25, garland: 0.06, wind: 0.5 }[style]
+  const x = WINTER[style] ? WINTER[style].start : { stream: 0.5, golden: 0.5, lake: 0.18, tumble: 0.3, petals: 0.8, embers: 0.05, beam: 0.3, whirl: 0.25, garland: 0.06, wind: 0.5 }[style]
   return { x: vw * (x == null ? 0.5 : x), y: style === 'embers' ? window.scrollY + 8 : y }
 }
 
@@ -279,8 +249,9 @@ export function runLead(style, ctx) {
   const sec = leadSeconds(style, Math.abs(E().y - S.y), vh)
   const sheets = parts.sheets || [], own = sheets[0]
   const env = { layer, el, p, look, parts, vw, vh, S, E, sec, own, nodes: [], cards: cardsOnTheWay(el, S.y, E().y), leaf: (bi, k = 1) => makeLeaf(layer, own, bi % own.boxes.length, baseSize(own) * k) }
-  const ok = LEADS[style] && (style !== 'stream' || look.way) && (style !== 'embers' || look.fire) && (style !== 'petals' || look.bloom)
-  const made = ok ? LEADS[style](env) : null
+  const maker = LEADS[style] || (WINTER[style] && WINTER[style].lead)
+  const ok = maker && (style !== 'stream' || look.way) && (style !== 'embers' || look.fire) && (style !== 'petals' || look.bloom)
+  const made = ok ? maker(env) : null
   if (!made) { env.nodes.forEach((n) => n.el.remove()); return { done: Promise.resolve(), stop: () => {} } }
   const cam = camera()
   let now = 0, raf = 0, last = 0, finish, stopped = false

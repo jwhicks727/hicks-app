@@ -7,6 +7,7 @@ import { cropFor, paintingBySlug } from '../../lib/paintings.js'
 import { findWaterway, WATER_WORK } from '../../lib/waterway.js'
 import { findFire, goldShare } from '../../lib/harvest.js'
 import { findDisc, findMirror, findFruit, findBlossom } from '../../lib/harvestFind.js'
+import { findStars, findLights, findRedBird, snowShare } from '../../lib/winter.js'
 import { cutLeaves, colourMask, leavesRow } from '../../lib/leafCut.js'
 import { originInFrame, paintedWidth } from '../../lib/wind.js'
 
@@ -53,7 +54,8 @@ export function lookAt(p) {
         const g2 = c.getContext('2d', { willReadFrequently: true }); g2.drawImage(bmp, 0, 0, w2, h2)
         const px480 = g2.getImageData(0, 0, w2, h2)
         c.width = 0; c.height = 0
-        return { bmp, px480, way: findWaterway(px), fire: findFire(px), gold: goldShare(px), disc: findDisc(px), mirror: findMirror(px), fruit: findFruit(px).length, bloom: findBlossom(px480) }
+        // And what winter's shows look for: her lit windows, her night sky, a red bird, her snow (src/lib/winter.js)
+        return { bmp, px, px480, way: findWaterway(px), fire: findFire(px), gold: goldShare(px), disc: findDisc(px), mirror: findMirror(px), fruit: findFruit(px).length, bloom: findBlossom(px480), lights: findLights(px), stars: findStars(px480), bird: findRedBird(px480), snow: snowShare(px) }
       } catch { return null }
     })())
   }

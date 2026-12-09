@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { BLOCK_DAYS, STYLES, WHAT, dayNumber, blockOf, candidates, pickPainting, styleFor, hsv, goldShare, findFire } from '../src/lib/harvest.js'
+import { BLOCK_DAYS, STYLES, WHAT, dayNumber, blockOf, candidates, pickPainting, styleFor, hsv, goldShare, findFire, FILL_IN, rotationOf } from '../src/lib/harvest.js'
 import { showFor, homePainting } from '../src/lib/seasonShows.js'
 import { addDays } from '../src/lib/cal/dates.js'
 
@@ -30,6 +30,27 @@ test('Thanksgiving’s show hangs the painting of the day, and its painting is t
     assert.equal(homePainting('thanksgiving', list, d).slug, s.painting.slug)
   }
   assert.equal(showFor('thanksgiving', [P('barn', ['summer'])], '2026-11-24'), null, 'none of hers for it, no show')
+})
+
+test('Advent and Christmas hang winter’s paintings until she has her own for them, and never once she has', () => {
+  const list = [P('snowy-barn', ['winter']), P('cardinal', ['winter']), P('birches', ['winter']), P('tulips', ['spring'])]
+  assert.deepEqual(FILL_IN, { advent: 'winter', christmas: 'winter' })
+  for (const key of ['advent', 'christmas']) {
+    assert.equal(rotationOf(list, key), 'winter')
+    for (const d of ['2026-12-09', '2026-12-11', '2026-12-26']) {
+      const s = showFor(key, list, d)
+      assert.equal(s.kind, 'harvest'); assert.equal(s.from, 'winter')
+      assert.equal(s.painting.slug, pickPainting(list, d, 'winter').slug, 'the same painting winter would hang that day')
+      assert.equal(homePainting(key, list, d).slug, s.painting.slug)
+    }
+  }
+  const own = [...list, P('nativity', ['christmas'])]
+  assert.equal(rotationOf(own, 'christmas'), 'christmas', 'a true Christmas painting takes Christmas back')
+  assert.equal(showFor('christmas', own, '2026-12-26').painting.slug, 'nativity')
+  assert.equal(rotationOf(own, 'advent'), 'winter', 'Advent still borrows')
+  assert.equal(rotationOf(list, 'lent'), 'lent', 'no other season borrows')
+  assert.equal(showFor('lent', list, '2027-02-20'), null)
+  assert.equal(showFor('advent', [P('tulips', ['spring'])], '2026-12-09'), null, 'nothing of winter’s either, no show')
 })
 
 test('what a painting gets is read from it: a fire embers, a wheel assembles, a stream carries, a lake ripples, a blossom flies, fruit tumbles, gold rains', () => {
@@ -79,7 +100,7 @@ test('the harvest shows move by transform and opacity, never take a tap, sleep w
   assert.match(kit, /cutLeaves/, 'leaves are cut from the painting’s own pixels')
 })
 
-test('every season rotates through its own paintings, two days each, and never borrows another season’s', () => {
+test('every season rotates through its own paintings, two days each, and never borrows another season’s (bar Advent and Christmas, which hang winter’s until they have their own)', () => {
   const list = [P('snow', ['christmas']), P('star', ['christmas']), P('crib', ['christmas']), P('sea', ['summer']), P('leaf', ['fall'])]
   const seen = new Set(['2026-12-20', '2026-12-22', '2026-12-24'].map((d) => showFor('christmas', list, d).painting.slug))
   assert.equal(seen.size, 3, 'three blocks, three different Christmas paintings')
