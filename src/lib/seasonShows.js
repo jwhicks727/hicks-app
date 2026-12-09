@@ -12,7 +12,7 @@
 import { paintingBySlug, paintingFor, PAINTINGS } from './paintings.js'
 import { LEAF_ORIGINS } from './leafOrigins.js'
 import { seeded } from './scenes.js'
-import { pickPainting } from './harvest.js'
+import { pickPainting, rotationOf } from './harvest.js'
 import { todayAt } from './cal/dates.js'
 import { SEASON_ORDER } from './seasons.js'
 
@@ -56,12 +56,13 @@ export function showFor(key, list = PAINTINGS, day = todayAt()) {
   const s = SHOWS[key]
   if (!s) return null
   if (s.kind === 'harvest') {
-    const pick = pickPainting(list, day, key)
+    const from = rotationOf(list, key) // Advent and Christmas hang winter's paintings until they have their own
+    const pick = pickPainting(list, day, from)
     if (!pick) return null
-    const tags = WIND_SEASONS.includes(key) ? WIND_SEASONS : [key]
+    const tags = WIND_SEASONS.includes(key) ? WIND_SEASONS : [from]
     const cut = (p) => p.leaves && p.leaves.sheet && originsOf(p) && (p.seasons || []).some((k) => tags.includes(k))
     const sheets = [pick, ...list.filter((p) => p !== pick)].filter(cut).slice(0, WIND_SHEETS).map(sheetOf)
-    return { key, ...s, painting: pick, sheets }
+    return { key, ...s, painting: pick, sheets, from }
   }
   const has = (slug) => { const p = paintingBySlug(slug, list); return p && p.leaves && p.leaves.sheet ? p : null }
   const mine = (s.paintings || [s.painting]).map(has).filter(Boolean)

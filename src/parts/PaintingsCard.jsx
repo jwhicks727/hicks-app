@@ -65,7 +65,7 @@ export default function PaintingsCard({ season, auto = false, className = 'span-
   return (
     <Card className={'paint-card ' + className} tint="#C0824F" label="Art" glyph="star">
       <div className="art-stage">
-        <PaintingFrame painting={p} focus={p.focus} auto={auto} linkTo="/lifelist/paintings" />
+        <PaintingFrame painting={p} focus={p.focus} auto={auto} linkTo="/lifelist/paintings" touch={garland} />
         {anna && annaSrc && (
           <Link to={`/drawings/${anna.id}`} className={'art-taped at-' + corner} data-art-cover="" style={{ '--tilt': `${(corner === 'right' ? 3 : -3) + tilt(anna.id)}deg` }} aria-label={`${anna.title}, a drawing by Anna: open it`}>
             <Tape tape={tapeFor(anna)} className="art-tape" />

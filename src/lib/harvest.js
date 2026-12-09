@@ -13,7 +13,12 @@
 export const BLOCK_DAYS = 2
 
 /** The shows, in the order a painting with no clear character takes them. */
-export const STYLES = ['wheel', 'stream', 'embers', 'lake', 'tumble', 'petals', 'beam', 'golden', 'wind', 'whirl', 'garland']
+export const STYLES = ['wheel', 'stream', 'embers', 'lake', 'tumble', 'petals', 'beam', 'golden', 'wind', 'whirl', 'garland', 'lamplight', 'starlight', 'cardinal', 'ice', 'globe', 'frost', 'aurora']
+
+/** The seasons whose paintings are read for winter's shows first (Advent and Christmas hang winter's until they have their own). */
+export const WINTRY = ['winter', 'advent', 'christmas']
+/** Winter's own shows (src/shell/winter/): each can be played with once it has played, by a tap on the painting. */
+export const WINTER_STYLES = ['lamplight', 'starlight', 'cardinal', 'ice', 'globe', 'frost', 'aurora']
 
 /** What each says it is, for Settings and the painting's page. */
 export const WHAT = {
@@ -28,6 +33,24 @@ export const WHAT = {
   golden: 'her golden leaves shimmer along the top of the painting, then fall like rain',
   whirl: 'a whirl of her leaves lifts out of the painting, spins up the page and scatters',
   garland: 'her leaves sail over and gather into a garland round the painting',
+  lamplight: 'dusk falls over her painting and the windows and lamps she painted light up one by one, then morning comes back',
+  starlight: 'one of her stars streaks down the page as a shooting star, then the stars she painted wake and twinkle',
+  cardinal: 'her red bird hops out onto the frame, flicks its tail, flies a loop round the painting and lands back where she painted it',
+  ice: 'light skates figure eights across the ice she painted, leaving curling lines that fade',
+  globe: 'her painting becomes a snow globe: a shake, and flecks of her own snow swirl round inside it and settle back where they lay',
+  frost: 'frost made of her palest paint creeps across the glass from the corners, then melts from the middle as if someone breathed on it',
+  aurora: 'dusk falls and the northern lights ripple across her sky in her own colours, behind the hills and trees she painted, and her snow glows with them',
+}
+
+/** What a tap on the painting does once a winter show has played (said on the painting's button and in its hint). */
+export const TOUCH = {
+  lamplight: 'Tap to light the windows',
+  starlight: 'Tap for more twinkles',
+  cardinal: 'Tap to say hello to the bird',
+  ice: 'Tap or swipe to skate',
+  globe: 'Tap or shake to shake the globe',
+  frost: 'Tap to frost the glass, then tap to melt it',
+  aurora: 'Tap to wake the northern lights, swipe to sway them',
 }
 
 /** Days since 1970 for a calendar day 'yyyy-mm-dd' (built from its parts, so no time zone moves it). */
@@ -39,6 +62,15 @@ export const blockOf = (day) => Math.floor(dayNumber(day) / BLOCK_DAYS)
 /** Her paintings tagged for a season, in a fixed order (by slug), so the order never moves when one is added. */
 export const candidates = (list, key = 'thanksgiving') => list.filter((p) => (p.seasons || []).includes(key)).sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0))
 
+/**
+ * Seasons that hang another season's paintings while none of hers is tagged for them: Advent and Christmas take winter's
+ * until she has true Christmas paintings (Jason, decisions log 2026-12-09).
+ */
+export const FILL_IN = { advent: 'winter', christmas: 'winter' }
+
+/** Whose paintings a season rotates: its own, else those of the season it fills in from while it has none. */
+export const rotationOf = (list, key) => (candidates(list, key).length || !FILL_IN[key] ? key : FILL_IN[key])
+
 /** The painting Home hangs for a day in a season: the next of them every BLOCK_DAYS days, or null with none. */
 export function pickPainting(list, day, key = 'thanksgiving') {
   const c = candidates(list, key)
@@ -48,13 +80,27 @@ export function pickPainting(list, day, key = 'thanksgiving') {
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h }
 
 /**
- * Which show a painting gets on a day, from how it looks (`look`: what its pixels held: fire, disc, way, mirror, bloom,
- * how many pieces of fruit, and the share that is gold): a fire throws embers, a painted wheel assembles and spins, a
+ * Which show a painting gets on a day in a season, from how it looks (`look`: what its pixels held: fire, disc, way, mirror,
+ * bloom, how many pieces of fruit, the share that is gold, and in winter lights, stars and a red bird): a fire throws embers, a painted wheel assembles and spins, a
  * stream carries leaves, a reflection is a lake, a blossom's petals fly, three or more pumpkins tumble, a golden
  * painting rains gold; anything else gets the wind, a sunbeam, a whirl or a garland, whichever its slug and the day say.
  */
-export function styleFor(look, slug, day) {
+export function styleFor(look, slug, day, season = '') {
   const l = look || {}
+  // Winter (and Advent and Christmas, which hang winter's paintings until they have their own): her lit windows, her night
+  // sky, a fire, a red bird, ice, a wreath, an empty dark sky over her land (the northern lights); anything else is a snow
+  // globe or frost, or the northern lights where she painted an open sky over her land
+  if (WINTRY.includes(season)) {
+    if (l.lights) return 'lamplight'
+    if (l.stars) return 'starlight'
+    if (l.fire) return 'embers'
+    if (l.bird) return 'cardinal'
+    if (l.mirror) return 'ice'
+    if (l.disc) return 'wheel'
+    if (l.sky && l.sky.dark) return 'aurora'
+    const pool = l.sky ? ['globe', 'frost', 'aurora'] : ['globe', 'frost']
+    return pool[(hash(slug) + blockOf(day)) % pool.length]
+  }
   if (l.fire) return 'embers'
   if (l.disc) return 'wheel'
   if (l.way) return 'stream'

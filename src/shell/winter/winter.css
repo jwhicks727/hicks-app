@@ -1,0 +1,38 @@
+/* ============================================
+   Winter's shows (src/shell/winter/): her snow in a globe, her stars, her windows at dusk, her bird, her ice, her frost.
+   Every piece that moves is a copy of her pixels or plain light (these gradients); transforms and opacity only. What is in
+   the painting sits in .wn-under, under the tab bar; what travels the page in .hv-layer (season-show.css). Neither ever
+   takes a tap, and both are gone under less motion.
+   ============================================ */
+/* What belongs in the painting: over the page, under the tab bar (20) and the top of the screen (15), as the painting is */
+.wn-under { position: fixed; inset: 0; z-index: 14; pointer-events: none; overflow: hidden; }
+html[data-motion="less"] .wn-under { display: none; }
+@media (prefers-reduced-motion: reduce) { .wn-under { display: none; } }
+.wn-wrap { pointer-events: none; }
+.wn-glint, .wn-flake, .wn-glass, .wn-veil, .wn-pool, .wn-scratch, .wn-sheen, .wn-haze { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 50%; will-change: transform, opacity; }
+/* The northern lights: rays of light in her colours (each grows up from its foot), the glow along their foot, and her land
+   cut along her skyline from her own pixels, standing in front of them */
+.wn-ray { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 100%; will-change: transform, opacity; pointer-events: none; }
+.wn-aura { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 50%; will-change: transform, opacity; }
+.wn-cut { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 50%; will-change: transform, opacity; pointer-events: none; }
+/* A glint: a soft point of light with four rays */
+.wn-glint { border-radius: 50%; background: radial-gradient(circle, rgba(255, 250, 238, .95) 0, rgba(255, 248, 232, .4) 16%, rgba(255, 248, 232, 0) 38%); }
+.wn-glint::before, .wn-glint::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; border-radius: 1px; background: linear-gradient(180deg, rgba(255, 250, 238, 0), rgba(255, 250, 238, .95) 50%, rgba(255, 250, 238, 0)); }
+.wn-glint::after { transform: rotate(90deg); }
+/* A snowflake of her painting: twelve slices of it round the middle */
+.wn-half { position: absolute; inset: 0; display: block; background-repeat: no-repeat; transform-origin: 50% 50%; }
+/* The globe's glass: a highlight and a rim of light over the frame */
+.wn-glass { background: radial-gradient(ellipse 60% 48% at 30% 22%, rgba(255, 255, 255, .34), rgba(255, 255, 255, .08) 45%, rgba(255, 255, 255, 0) 70%), radial-gradient(ellipse 75% 70% at 50% 52%, rgba(255, 255, 255, 0) 72%, rgba(226, 240, 255, .26) 92%, rgba(255, 255, 255, 0) 100%); }
+/* Dusk over the frame (her painting whole beneath it) and the light of a lantern on a card's edge */
+.wn-veil { background: linear-gradient(180deg, rgba(12, 20, 54, .86), rgba(22, 30, 70, .72) 60%, rgba(28, 34, 72, .62)); }
+/* Skate marks (coloured from her ice) and a sheen across it */
+.wn-scratch { border-radius: 1px; }
+.wn-sheen { background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .24) 44%, rgba(255, 255, 255, .34) 50%, rgba(255, 255, 255, .24) 56%, rgba(255, 255, 255, 0)); }
+/* Frost on the glass: a canvas of her palest paint, and a pale breath round the edges */
+.wn-haze { background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(240, 246, 255, 0) 55%, rgba(236, 244, 255, .32) 100%); }
+.wn-frost { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+.wn-needle { background-size: 100% 100%; }
+.wn-fringe { position: absolute; left: 0; top: 0; width: 100vw; height: 72px; margin-top: env(safe-area-inset-top, 0px); opacity: .5; will-change: opacity; animation: wn-breathe 9s ease-in-out infinite alternate; }
+@keyframes wn-breathe { from { opacity: .28; } to { opacity: .7; } }
+html[data-motion="less"] .wn-fringe { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wn-fringe { animation: none; } }

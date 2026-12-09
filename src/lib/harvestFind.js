@@ -193,7 +193,7 @@ export function findFruit(px) {
 }
 
 /** A copy of her pixels under a soft mask: { w, h, rgba, x, y } (its top-left in the picture), the mask made whole and a little grown. */
-function piece(px, idx, grow = 1, fill = true) {
+export function piece(px, idx, grow = 1, fill = true) {
   const { data, width: W, height: H } = px
   let x0 = W, x1 = 0, y0 = H, y1 = 0
   for (const i of idx) { const x = i % W, y = (i - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }

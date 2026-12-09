@@ -5,7 +5,7 @@ import { Card } from '../ui/Card.jsx'
 import PasswordForm from './PasswordForm.jsx'
 import { Link } from '../shell/Link.jsx'
 import { usePrefs, useSeasonTry, useHarvestShift } from '../lib/prefs.js'
-import { BLOCK_DAYS, candidates } from '../lib/harvest.js'
+import { BLOCK_DAYS, candidates, rotationOf } from '../lib/harvest.js'
 import { GROUPS } from '../lib/cal/observances.js'
 import { seasonFor, SEASONS, SEASON_ORDER } from '../lib/seasons.js'
 import { showFor, homePainting } from '../lib/seasonShows.js'
@@ -97,8 +97,8 @@ export default function Settings() {
               const key = tryKey || seasonFor(todayAt()).key, day = shift ? addDays(todayAt(), shift) : todayAt()
               const sh = showFor(key, paintings, day)
               if (!sh || sh.kind !== 'harvest') return null
-              const p = homePainting(key, paintings, day), all = candidates(paintings, key), at = all.findIndex((x) => x.slug === p.slug)
-              return <p className="season-try-now" aria-live="polite">On Home: <b>{p.title}</b>{p.year ? ` (${p.year})` : ''}<span className="season-try-count">{at + 1} of {all.length}</span></p>
+              const p = homePainting(key, paintings, day), from = rotationOf(paintings, key), all = candidates(paintings, from), at = all.findIndex((x) => x.slug === p.slug)
+              return <p className="season-try-now" aria-live="polite">On Home: <b>{p.title}</b>{p.year ? ` (${p.year})` : ''}<span className="season-try-count">{at + 1} of {all.length}{from !== key ? `, ${SEASONS[from].label.toLowerCase()}’s until it has its own` : ''}</span></p>
             })()}
           </div>
         )}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from '../shell/Link.jsx'
 import { cropFor, boxIn, flightPoints, birdAt, leadTo, followAt } from '../lib/paintings.js'
@@ -6,6 +6,7 @@ import { reducedMotion } from '../lib/motion.js'
 import { todayAt } from '../lib/cal/dates.js'
 import { HOME_TOWN } from '../lib/sky.js'
 import { cleanShape, clipPathOf } from '../lib/shapes.js'
+import { getPlayable, subscribe, touchOf } from '../lib/playable.js'
 import './paintings.css'
 
 /**
@@ -40,7 +41,7 @@ const KEY = 'teamhicks.flights'
 const playedToday = (slug, day) => { try { return (JSON.parse(localStorage.getItem(KEY)) || {})[slug] === day } catch { return false } }
 const markPlayed = (slug, day) => { try { const m = JSON.parse(localStorage.getItem(KEY)) || {}; m[slug] = day; localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* fine */ } }
 
-export default function PaintingFrame({ painting: p, focus, auto = false, linkTo, label, className = '', style }) {
+export default function PaintingFrame({ painting: p, focus, auto = false, linkTo, label, className = '', style, touch = false }) {
   const frame = useRef(null)
   const [size, setSize] = useState(null)
   useLayoutEffect(() => {
@@ -102,6 +103,7 @@ export default function PaintingFrame({ painting: p, focus, auto = false, linkTo
       {crop && <img className="pf-img" src={p.src} alt={label || `${p.title}, a painting by Laurie`} draggable="false" style={{ width: crop.width, height: crop.height, left: crop.left, top: crop.top, clipPath: clipPathOf(p.shape) || undefined }} />}
       {crop && flyer && <img className={'pf-sky' + (away ? ' on' : '')} src={flyer.sky} alt="" draggable="false" style={boxIn(crop, flyer.skyAt)} />}
       {linkTo && <Link className="pf-link" to={linkTo} aria-label={`${p.title}: open Laurie’s Gallery`} />}
+      {touch && <Touch slug={p.slug} title={p.title} />}
       {flyer && (
         <button type="button" className="pf-fly" onClick={fly} aria-label={`Let ${flyer.name} fly`} disabled={flying || blink}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14c3-1 5-3 6.5-6 1 2.5 2.2 3.8 4 4.2L19 8l-1.2 4.6L21 14l-4 .6c-1.6 2.6-4.5 3.9-8 3.4l-2.5 2 .6-3C5 16.4 3.7 15.4 3 14z" fill="currentColor" /></svg>
@@ -109,6 +111,52 @@ export default function PaintingFrame({ painting: p, focus, auto = false, linkTo
       )}
       {flying && <Flight flyer={flyer} target={target} onLanded={landed} lead={lead} />}
     </div>
+  )
+}
+
+/**
+ * Once a winter show has played, its painting on Home is there to play with (decisions log, 2026-12-09): a tap, a swipe
+ * across it or a key goes to the show as a "hicks:touch" event (src/lib/playable.js), in place of opening the gallery (the
+ * card's own link still does). It only appears while the show says so, never under less motion (no show plays then), and
+ * a vertical drag still scrolls the page. A line says what a tap does when the show has just finished.
+ */
+function Touch({ slug, title }) {
+  const playable = useSyncExternalStore(subscribe, getPlayable, () => null)
+  const btn = useRef(null), drag = useRef(null), swiped = useRef(0)
+  const [hint, setHint] = useState(false)
+  const mine = playable && playable.slug === slug
+  useEffect(() => {
+    if (!mine || !playable.hint) return undefined
+    setHint(true)
+    const t = setTimeout(() => setHint(false), 5200)
+    return () => clearTimeout(t)
+  }, [mine, playable])
+  if (!mine) return null
+  const send = (d) => window.dispatchEvent(new CustomEvent('hicks:touch', { detail: d }))
+  const box = () => btn.current.getBoundingClientRect()
+  const onClick = (e) => {
+    if (Date.now() - swiped.current < 450) return // the end of a swipe, not a tap
+    setHint(false)
+    const b = box(), key = e.detail === 0
+    send(touchOf(slug, 'tap', b, key ? b.left + b.width / 2 : e.clientX, key ? b.top + b.height / 2 : e.clientY))
+  }
+  const onDown = (e) => { drag.current = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: e.timeStamp, on: false } }
+  const onMove = (e) => {
+    const d = drag.current
+    if (!d || (e.pointerType === 'mouse' && !e.buttons)) return
+    if (!d.on && Math.abs(e.clientX - d.x) > 14 && Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y)) d.on = 'first'
+    if (!d.on) return
+    const dt = Math.max(1, e.timeStamp - d.lt), dx = e.clientX - d.lx, dy = e.clientY - d.ly
+    send(touchOf(slug, 'swipe', box(), e.clientX, e.clientY, { dx, dy, speed: (Math.hypot(dx, dy) / dt) * 1000, first: d.on === 'first' }))
+    d.on = true; d.lx = e.clientX; d.ly = e.clientY; d.lt = e.timeStamp
+    setHint(false)
+  }
+  const onUp = () => { if (drag.current && drag.current.on) swiped.current = Date.now(); drag.current = null }
+  return (
+    <button ref={btn} type="button" className="pf-touch" aria-label={`${playable.words}: ${title}`} onClick={onClick} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <svg className="pf-touch-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6.5l2.5-2M9.5 19.5 12 17.5l2.5 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      {hint && <span className="pf-hint">{playable.words}</span>}
+    </button>
   )
 }
 

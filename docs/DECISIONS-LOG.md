@@ -6,6 +6,93 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-09 — The northern lights, a seventh winter show
+
+Jason asked for "one more just as a surprise too, make a stunner". The seventh winter show is the northern lights
+(`src/shell/winter/aurora.js`), for a painting with an open sky over her land.
+
+- **It is chosen from her pixels.** `findSky` follows her sky down from the top edge for as long as her paint changes only
+  gently, to where her hills, trees or roofs stand against it. Her lit windows, stars, a fire, a red bird, ice or a wreath
+  still choose their own shows first. Beyond those, a dark sky over her land gets the northern lights, and another
+  painting with an open sky takes turns with the snow globe and frost. A painting with no clear skyline never gets them.
+- **The lights are her colours, as light** (`auroraColours`): the green to teal she used most strongly for their foot, and
+  her violet to blue for their tops. With none of a colour in the painting, the sky's own green or violet stands in.
+- **The show:**
+  - The lead: a piece of her own night sky (a copy of the part of her sky in view, its edges soft, with a dusk laid on
+    it over a painting by day) unfurls down the page with curtains of light rippling in it and flecks of her snow falling
+    under them. It settles exactly over her sky as it lands.
+  - At the painting: dusk falls, and the curtains open out across her sky from where the ribbon landed, behind her own
+    hills and trees. In front of the light stands a copy of her land, cut along her skyline from her own pixels, so her
+    painting stays whole underneath. The curtains fold as real ones do: where a fold turns, its rays crowd together and
+    blaze; where it lies open, they dim (`curtain`). A surge of light runs along them. Her snow catches their glow, most
+    nearest them, and then morning comes back.
+  - Afterwards: a tap wakes them, a surge running out both ways from where it lands, and a swipe sways them along
+    ("Tap to wake the northern lights, swipe to sway them").
+  - All day, now and then, a faint ribbon of them shimmers along the top of the screen.
+- It adds no star, moon or anything else to her sky: only light in her own colours, over a copy of her land. Transforms
+  and opacity only, and still under less motion, as the other six are.
+- **Unverified**, as for the six: tuned on made-up paintings in the tests and on a sixth stand-in scene for the test page
+  (pines and hills at dusk), checked at 390 wide, at 844 × 390, and on a desktop in dark mode. Not yet tried with her
+  paintings or on a phone.
+
+## 2026-12-09 — Winter's six shows, Advent and Christmas hang winter's paintings, and the painting can be played with
+
+Jason asked for winter animations to go with Laurie's winter paintings (fifteen tagged so far), for those paintings to fill
+in for Advent and Christmas "until we have true Christmas paintings", and for the shows to be interactive: the snow globe
+shakeable by hand once its animation ends, a tap on the painting bringing more star twinkles, and so on.
+
+- **Advent and Christmas borrow winter's paintings** while none is tagged for them (`FILL_IN`, `rotationOf`,
+  `src/lib/harvest.js`): Home hangs a winter painting in the same two-day rotation, and Settings says "winter's until it
+  has its own". The first painting tagged for Advent or Christmas takes the season back. No other season borrows. This
+  amends 2026-11-13's "a season with none of her paintings has no show" for these two seasons.
+- **Six winter shows**, chosen on the phone from the painting's own pixels (`styleFor` now takes the season;
+  `src/lib/winter.js`). Each has the witch's shape: a lead down the page, the show at the painting, something that stays.
+  - **Lamplight**, for warm windows in a cold scene: a lantern made from her lit window swings down, lighting the card
+    edges; dusk falls over the painting and her windows light one by one; at night at home a light comes on in a corner.
+  - **Starlight**, for a night sky: her brightest star streaks down as a shooting star; her stars wake and twinkle
+    outwards, her moon glows, and another star shoots across; a star glints at the top of the screen.
+  - **The cardinal**, for a small red bird: it flies down in a finch's bounding flight and lands on its branch; it hops
+    onto the frame's top edge, flicks its tail, loops round the painting and hops home; now and then it lands on the tab bar.
+  - **Ice**, for a reflection (a frozen pond): a glint skates S-curves down; figure eights and a spin carve marks in her
+    ice's own colour; a skate line crosses the bottom of the screen.
+  - **The snow globe** and **frost**, for any other winter painting, taking turns by painting and block. The globe: a
+    snowflake made of her painting twirls down and bursts; her snow swirls behind glass and settles; a flake forms in a
+    corner and melts. Frost: a fern of her palest paint grows down the page; frost creeps across the glass and melts from
+    the middle; a fringe of frost stays along the top of the screen.
+- **The painting can be played with** once its show has played. Home's frame takes a tap, a swipe or a key: a real button
+  whose label says what it does ("Tap or shake to shake the globe", "Tap for more twinkles"), with a hint for a few seconds
+  after the show. Each show answers in its own way:
+  - the globe shakes, from a tap, a swipe or a shake of the phone;
+  - a tap ripples twinkles out through her stars, and a swipe or every fifth tap sends a shooting star;
+  - a tap lights a window at dusk;
+  - a tap says hello to the bird;
+  - a tap twirls on the ice and a swipe carves it;
+  - a tap frosts the glass, and later taps melt spots.
+
+  For Home's painting during winter's shows, this replaces the tap that opened the gallery; the card's "Laurie's
+  Gallery" link still opens it. The shows' own layers still never take a tap.
+- **A shake is never kept.** The phone's motion is read only while the app is open and the globe's painting is in view. It
+  is compared at once (three strong swings in under a second) and forgotten, never stored or sent. An iPhone asks for
+  permission only from a tap on the globe, once a launch.
+- **What is in the painting stays under the tab bar** (`.wn-under`, below the tab bar and the top of the screen): its
+  glass, frost, dusk and stars, the bird and the patch over its place. So a show in a frame half behind the floating tab
+  bar never covers it (seen sideways on the test page). What travels the page stays in `.hv-layer`.
+- **The bird takes its own eye and beak, and its place is covered from beside it.** The cut takes in the small parts that
+  touch its red and end close by (never the branch, which runs on past it). The patch is the stretch of her painting beside
+  the bird whose paint carries on best across the edge (`coverShift`), so no pale ghost of the bird shows while it is away.
+- Everything that moves is a copy of her pixels or plain light; transforms and opacity only (the frost is a canvas redrawn
+  only while it changes); everything is still under less motion. Nothing is drawn or generated, and her painting is never
+  altered.
+- **Unverified.** Tuned on made-up paintings in the tests, and on five stand-in scenes painted for a test page (a village at
+  night, starry hills, a cardinal on a branch, a frozen pond, a snowy field), checked at 390 wide, at 844 × 390 and on a
+  desktop. Not yet tried:
+  - with Laurie's real paintings, which are private and which this session could not see (the detectors may need tuning
+    once they are);
+  - on a real phone;
+  - the shake on an iPhone.
+
+---
+
 ## 2026-12-04 — A room is written without its hyphen
 
 Jason: "Anyplace a room is shown in the app, don't show a hyphen: B10 instead of B-10." Rooms come in words others

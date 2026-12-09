@@ -9,6 +9,8 @@ import { lingerGap, LINGER } from '../../lib/leads.js'
 import { leafPerches, dropOf, dropGap, MAX_DROPS } from '../../lib/seasonShows.js'
 import { makeLeaf, baseSize, clamp, ease } from './kit.js'
 import { dab, shadowLeaf } from './lead.js'
+import { WINTER } from '../winter/index.js'
+import { runWinterLinger } from '../winter/linger.js'
 
 const canvasOf = (layer, pc, s) => {
   const c = document.createElement('canvas'); c.width = pc.w; c.height = pc.h
@@ -24,6 +26,7 @@ const put = (n, x, y, q = {}) => {
 
 /** Run a show's subtle part on every screen; returns its stop. `parts` holds what was cut from the painting. */
 export function runLinger(style, { layer, p, look, parts }) {
+  if (WINTER[style]) return runWinterLinger(style, { layer, p, look, parts })
   const sheets = parts.sheets || [], own = sheets[0]
   const vw = () => window.innerWidth, vh = () => window.innerHeight
   const timers = new Set(), live = []
