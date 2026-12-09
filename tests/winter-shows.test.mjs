@@ -6,7 +6,7 @@ import { WINTER_STYLES, TOUCH } from '../src/lib/harvest.js'
 import { LEAD_SECONDS, LINGER } from '../src/lib/leads.js'
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
-const SHOWS = ['globe', 'starlight', 'lamplight', 'cardinal', 'ice', 'frost']
+const SHOWS = ['globe', 'starlight', 'lamplight', 'cardinal', 'ice', 'frost', 'aurora']
 
 test('only the painting a winter show has played on can be played with, and a touch lands where it was made', () => {
   let heard = 0

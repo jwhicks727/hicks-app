@@ -13,12 +13,12 @@
 export const BLOCK_DAYS = 2
 
 /** The shows, in the order a painting with no clear character takes them. */
-export const STYLES = ['wheel', 'stream', 'embers', 'lake', 'tumble', 'petals', 'beam', 'golden', 'wind', 'whirl', 'garland', 'lamplight', 'starlight', 'cardinal', 'ice', 'globe', 'frost']
+export const STYLES = ['wheel', 'stream', 'embers', 'lake', 'tumble', 'petals', 'beam', 'golden', 'wind', 'whirl', 'garland', 'lamplight', 'starlight', 'cardinal', 'ice', 'globe', 'frost', 'aurora']
 
 /** The seasons whose paintings are read for winter's shows first (Advent and Christmas hang winter's until they have their own). */
 export const WINTRY = ['winter', 'advent', 'christmas']
 /** Winter's own shows (src/shell/winter/): each can be played with once it has played, by a tap on the painting. */
-export const WINTER_STYLES = ['lamplight', 'starlight', 'cardinal', 'ice', 'globe', 'frost']
+export const WINTER_STYLES = ['lamplight', 'starlight', 'cardinal', 'ice', 'globe', 'frost', 'aurora']
 
 /** What each says it is, for Settings and the painting's page. */
 export const WHAT = {
@@ -39,6 +39,7 @@ export const WHAT = {
   ice: 'light skates figure eights across the ice she painted, leaving curling lines that fade',
   globe: 'her painting becomes a snow globe: a shake, and flecks of her own snow swirl round inside it and settle back where they lay',
   frost: 'frost made of her palest paint creeps across the glass from the corners, then melts from the middle as if someone breathed on it',
+  aurora: 'dusk falls and the northern lights ripple across her sky in her own colours, behind the hills and trees she painted, and her snow glows with them',
 }
 
 /** What a tap on the painting does once a winter show has played (said on the painting's button and in its hint). */
@@ -49,6 +50,7 @@ export const TOUCH = {
   ice: 'Tap or swipe to skate',
   globe: 'Tap or shake to shake the globe',
   frost: 'Tap to frost the glass, then tap to melt it',
+  aurora: 'Tap to wake the northern lights, swipe to sway them',
 }
 
 /** Days since 1970 for a calendar day 'yyyy-mm-dd' (built from its parts, so no time zone moves it). */
@@ -86,7 +88,8 @@ const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 
 export function styleFor(look, slug, day, season = '') {
   const l = look || {}
   // Winter (and Advent and Christmas, which hang winter's paintings until they have their own): her lit windows, her night
-  // sky, a fire, a red bird, ice, a wreath; anything else is a snow globe or frost
+  // sky, a fire, a red bird, ice, a wreath, an empty dark sky over her land (the northern lights); anything else is a snow
+  // globe or frost, or the northern lights where she painted an open sky over her land
   if (WINTRY.includes(season)) {
     if (l.lights) return 'lamplight'
     if (l.stars) return 'starlight'
@@ -94,7 +97,9 @@ export function styleFor(look, slug, day, season = '') {
     if (l.bird) return 'cardinal'
     if (l.mirror) return 'ice'
     if (l.disc) return 'wheel'
-    return ['globe', 'frost'][(hash(slug) + blockOf(day)) % 2]
+    if (l.sky && l.sky.dark) return 'aurora'
+    const pool = l.sky ? ['globe', 'frost', 'aurora'] : ['globe', 'frost']
+    return pool[(hash(slug) + blockOf(day)) % pool.length]
   }
   if (l.fire) return 'embers'
   if (l.disc) return 'wheel'

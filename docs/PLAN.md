@@ -38,12 +38,14 @@ Built in this order, each part in daily use before the next.
       for it with its place in the rotation ("3 of 10"), and Next painting
       moves on to the next one.
 - [x] Winter's shows (2026-12-09): from winter's paintings, and Advent's and
-      Christmas's until she tags paintings for them, the phone chooses one of six:
+      Christmas's until she tags paintings for them, the phone chooses one of seven:
       lamplight (dusk falls and her windows light one by one), starlight (her
       stars twinkle, her moon glows, a shooting star), the cardinal (her red bird
       flies out, loops the painting and hops home), ice (figure eights carved in
       her frozen pond), the snow globe (her snow swirls and settles) or frost
-      (frost of her palest paint creeps over the glass and melts). Once it has
+      (frost of her palest paint creeps over the glass and melts), or the
+      northern lights (dusk falls and curtains of light in her own colours ripple
+      across her sky behind the hills and trees she painted). Once it has
       played, the painting can be played with: a tap, a swipe or a key plays
       again in the show's own way, and the globe feels a shake of the phone
       (read and forgotten, never kept). Tuned on stand-in scenes only: still to

@@ -6,6 +6,35 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-09 — The northern lights, a seventh winter show
+
+Jason asked for "one more just as a surprise too, make a stunner". The seventh winter show is the northern lights
+(`src/shell/winter/aurora.js`), for a painting with an open sky over her land.
+
+- **It is chosen from her pixels.** `findSky` follows her sky down from the top edge for as long as her paint changes only
+  gently, to where her hills, trees or roofs stand against it. Her lit windows, stars, a fire, a red bird, ice or a wreath
+  still choose their own shows first. Beyond those, a dark sky over her land gets the northern lights, and another
+  painting with an open sky takes turns with the snow globe and frost. A painting with no clear skyline never gets them.
+- **The lights are her colours, as light** (`auroraColours`): the green to teal she used most strongly for their foot, and
+  her violet to blue for their tops. With none of a colour in the painting, the sky's own green or violet stands in.
+- **The show:**
+  - The lead: a piece of her own night sky (a copy of the part of her sky in view, its edges soft, with a dusk laid on
+    it over a painting by day) unfurls down the page with curtains of light rippling in it and flecks of her snow falling
+    under them. It settles exactly over her sky as it lands.
+  - At the painting: dusk falls, and the curtains open out across her sky from where the ribbon landed, behind her own
+    hills and trees. In front of the light stands a copy of her land, cut along her skyline from her own pixels, so her
+    painting stays whole underneath. The curtains fold as real ones do: where a fold turns, its rays crowd together and
+    blaze; where it lies open, they dim (`curtain`). A surge of light runs along them. Her snow catches their glow, most
+    nearest them, and then morning comes back.
+  - Afterwards: a tap wakes them, a surge running out both ways from where it lands, and a swipe sways them along
+    ("Tap to wake the northern lights, swipe to sway them").
+  - All day, now and then, a faint ribbon of them shimmers along the top of the screen.
+- It adds no star, moon or anything else to her sky: only light in her own colours, over a copy of her land. Transforms
+  and opacity only, and still under less motion, as the other six are.
+- **Unverified**, as for the six: tuned on made-up paintings in the tests and on a sixth stand-in scene for the test page
+  (pines and hills at dusk), checked at 390 wide, at 844 × 390, and on a desktop in dark mode. Not yet tried with her
+  paintings or on a phone.
+
 ## 2026-12-09 — Winter's six shows, Advent and Christmas hang winter's paintings, and the painting can be played with
 
 Jason asked for winter animations to go with Laurie's winter paintings (fifteen tagged so far), for those paintings to fill

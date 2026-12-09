@@ -14,7 +14,7 @@ const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x))
 const TAU = Math.PI * 2
 
 /** How long each lead takes for a short trip (seconds); a longer page adds a little, never more than half again. */
-export const LEAD_SECONDS = { wheel: 7, stream: 7.5, embers: 7, lake: 7.5, tumble: 7.5, petals: 10, golden: 7.5, wind: 8, beam: 7.5, whirl: 7.5, garland: 8, globe: 8, starlight: 7.5, lamplight: 8.5, cardinal: 8, ice: 8, frost: 8 }
+export const LEAD_SECONDS = { wheel: 7, stream: 7.5, embers: 7, lake: 7.5, tumble: 7.5, petals: 10, golden: 7.5, wind: 8, beam: 7.5, whirl: 7.5, garland: 8, globe: 8, starlight: 7.5, lamplight: 8.5, cardinal: 8, ice: 8, frost: 8, aurora: 8.5 }
 export function leadSeconds(style, distance, vh = 800) {
   const base = LEAD_SECONDS[style] || 7
   return Math.round(clamp(base + (Math.max(0, distance - vh) / vh) * 1.6, base, base * 1.5) * 100) / 100
@@ -159,6 +159,6 @@ export const LINGER = {
   petals: { gap: [12, 20], max: 40 }, golden: { gap: [9, 17], max: 30 }, beam: { gap: [30, 45], max: 16 }, whirl: { gap: [16, 24], max: 30 },
   garland: { gap: [40, 60], max: 12 }, wheel: { gap: [0, 0], max: 1 }, wind: { gap: [0, 0], max: 1 },
   globe: { gap: [28, 44], max: 30 }, starlight: { gap: [18, 30], max: 50 }, lamplight: { gap: [22, 36], max: 40 }, cardinal: { gap: [55, 85], max: 12 },
-  ice: { gap: [30, 48], max: 24 }, frost: { gap: [0, 0], max: 1 },
+  ice: { gap: [30, 48], max: 24 }, frost: { gap: [0, 0], max: 1 }, aurora: { gap: [40, 70], max: 14 },
 }
 export const lingerGap = (style, r = Math.random) => { const g = (LINGER[style] || LINGER.stream).gap; return g[0] + r() * (g[1] - g[0]) }

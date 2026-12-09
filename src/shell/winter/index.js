@@ -8,5 +8,6 @@ import * as lamplight from './lamplight.js'
 import * as cardinal from './cardinal.js'
 import * as ice from './ice.js'
 import * as frost from './frost.js'
+import * as aurora from './aurora.js'
 
-export const WINTER = { globe, starlight, lamplight, cardinal, ice, frost }
+export const WINTER = { globe, starlight, lamplight, cardinal, ice, frost, aurora }

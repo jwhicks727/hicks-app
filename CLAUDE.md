@@ -246,8 +246,8 @@ licence nobody wrote down.
   motion (never another's leaf falling again), and may play with Home itself (the cards' edges) but only reads the page,
   never moves or changes it.
 - **Winter's shows can be played with** (`src/shell/winter/`, `src/lib/winter.js`, `src/lib/playable.js`; decisions log
-  2026-12-09): winter's (and Advent's and Christmas's) paintings get their own six shows, read from the painting (lamplight,
-  starlight, the cardinal, ice, the snow globe, frost). Once one has played, Home's painting takes a tap, a swipe or a key
+  2026-12-09): winter's (and Advent's and Christmas's) paintings get their own seven shows, read from the painting (lamplight,
+  starlight, the cardinal, ice, the snow globe, frost, the northern lights). Once one has played, Home's painting takes a tap, a swipe or a key
   (`.pf-touch`, a real button whose label says what it does) and the show answers in its own way; the card's gallery link
   still opens the gallery, and the shows' layers never take a tap. A new winter show adds its `toy` and its words in `TOUCH`.
   The globe also feels a shake of the phone (`src/shell/winter/shake.js`): read only while the app is open and the painting
@@ -255,7 +255,9 @@ licence nobody wrote down.
   in the painting (its glass, frost, dusk, stars, a bird and the patch over its place) is drawn in `.wn-under`, under the
   tab bar, as the painting is; what travels the page stays in `.hv-layer`. A bird that leaves its place takes its own eye
   and beak, never its branch, and its place is covered by her painting from just beside it where the paint carries on
-  best (`coverShift`), never by anything made up.
+  best (`coverShift`), never by anything made up. The northern lights hang only in a sky `findSky` reads from her pixels,
+  in her own colours as light (`auroraColours`), behind a copy of her land cut along her skyline, and add nothing else to
+  her sky.
 - **A painting's pieces are its own painted things** (`tracePieces`): traced from the painting by colour, never cut by a line
   across it; her painting may be hidden for a moment while its pieces come together, and is always shown again.
 - **The swirling light** (`GlowWrap` in `src/ui/Glow.jsx`) is for

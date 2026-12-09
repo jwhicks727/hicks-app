@@ -10,7 +10,7 @@
 // and the shake of a phone, read from its motion while the app is open and never kept.
 // Pure, so tests run it in Node (tests/winter.test.mjs); src/shell/winter/ plays the shows.
 import { hsv } from './harvest.js'
-import { clusters, morph, piece } from './harvestFind.js'
+import { clusters, fillHoles, morph, piece } from './harvestFind.js'
 import { seeded } from './scenes.js'
 
 const round = (x) => Math.round(x * 10000) / 10000
@@ -89,6 +89,9 @@ export function findStars(px, { min = 5 } = {}) {
     if (ring(v, W, H, c, Math.max(2, Math.round(Math.max(bw, bh) * 0.8))).mean > 0.45) continue // not in the night
     let b = 0
     for (const i of c.idx) b = Math.max(b, v[i])
+    // A star has the night all round it: hardly anything near it is nearly as bright. A glowing sky beside a dark tree, or
+    // the bright edge of her land against the night, is not a star
+    if (ring(v, W, H, c, Math.max(3, Math.round(Math.max(bw, bh) * 1.2)), (i) => v[i] > b - 0.14).share > 0.12) continue
     stars.push({ x: round(c.cx / W), y: round(c.cy / H), r: round(Math.max(bw, bh, 1.5) / 2 / W), b: round(b) })
   }
   if (stars.length < min && !(moon && stars.length >= 2)) return null
@@ -329,6 +332,112 @@ export function frostFerns(seed = 1, { count = 240, depth = 2, roots: given = nu
   return out.sort((a, b) => a.t - b.t)
 }
 
+// ---- Her open sky ------------------------------------------------------------------------------------------
+
+/** A softened copy of the colours (each pixel the mean of the three by three round it): brushwork and specks fade. */
+function soften(data, W, H) {
+  const out = new Float32Array(W * H * 3)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let r = 0, g = 0, b = 0, n = 0
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue
+      const i = (yy * W + xx) * 4
+      r += data[i]; g += data[i + 1]; b += data[i + 2]; n++
+    }
+    const o = (y * W + x) * 3
+    out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n
+  }
+  return out
+}
+
+/**
+ * Her open sky, or null: the sky at the top of the painting, followed down from the top edge for as long as her paint
+ * changes only gently (a gradient and soft brushwork are sky; specks inside it, snow or stars or a moon, are its own), to
+ * where her land stands against it: hills, trees, roofs. A painting that is nearly all sky or hardly any, or whose sky has
+ * no land under it, has none. { mask: 1 for sky in the copy's pixels, line: where her land starts in each column (a share of
+ * the height), top: where her land rises highest (most columns' land starts below it), share, dark, colour }, all read
+ * from her pixels, nothing guessed.
+ */
+export function findSky(px) {
+  const { data, width: W, height: H } = px
+  const sm = soften(data, W, H), rows = Math.max(2, Math.round(H * 0.04)), band = [0, 0, 0]
+  for (let y = 0; y < rows; y++) for (let x = 0; x < W; x++) for (let ch = 0; ch < 3; ch++) band[ch] += sm[(y * W + x) * 3 + ch]
+  for (let ch = 0; ch < 3; ch++) band[ch] /= rows * W
+  const far = (i) => Math.abs(sm[i * 3] - band[0]) + Math.abs(sm[i * 3 + 1] - band[1]) + Math.abs(sm[i * 3 + 2] - band[2])
+  const step = (i, j) => Math.abs(sm[i * 3] - sm[j * 3]) + Math.abs(sm[i * 3 + 1] - sm[j * 3 + 1]) + Math.abs(sm[i * 3 + 2] - sm[j * 3 + 2])
+  // How sharply her paint changes across each pixel (two pixels apart, on the softened copy): a gradient or soft brushwork
+  // hardly at all; the edge of a hill or a tree, however dark against a dark sky, clearly, all the way along it
+  const edge = (i) => {
+    const x = i % W, y = (i - x) / W, a = x > 0 ? i - 1 : i, b = x < W - 1 ? i + 1 : i, c = y > 0 ? i - W : i, d = y < H - 1 ? i + W : i
+    return step(a, b) + step(c, d)
+  }
+  let sky = new Uint8Array(W * H)
+  const stack = []
+  for (let x = 0; x < W; x++) if (far(x) < 120 && edge(x) < 14) { sky[x] = 1; stack.push(x) }
+  while (stack.length) {
+    const i = stack.pop(), x = i % W
+    for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+      if (j < 0 || j >= W * H || sky[j]) continue
+      if (edge(j) < 14 && far(j) < 260) { sky[j] = 1; stack.push(j) }
+    }
+  }
+  // Back over the edge's own band, wherever her paint there is still the sky's colour, so the line hugs her land
+  const raw = (i, j) => Math.abs(data[i * 4] - data[j * 4]) + Math.abs(data[i * 4 + 1] - data[j * 4 + 1]) + Math.abs(data[i * 4 + 2] - data[j * 4 + 2])
+  for (let k = 0; k < 3; k++) {
+    const grown = sky.slice()
+    for (let i = 0; i < W * H; i++) {
+      if (sky[i]) continue
+      const x = i % W
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && sky[j] && raw(i, j) < 20) { grown[i] = 1; break }
+    }
+    sky = grown
+  }
+  // Her stars and snowflakes are in the sky: the small shapes it closes round. A tree or a house it closes round (her snow
+  // and sky can meet with no edge at all) stays her land
+  const closed = fillHoles(sky, W, H), holes = new Uint8Array(W * H)
+  for (let i = 0; i < W * H; i++) holes[i] = closed[i] && !sky[i] ? 1 : 0
+  for (const h of clusters(holes, W, H)) if (h.n <= W * H * 0.004) for (const i of h.idx) sky[i] = 1
+  const line = new Float32Array(W)
+  let n = 0
+  for (let x = 0; x < W; x++) { let y = 0; while (y < H && sky[y * W + x]) y++; line[x] = round(y / H) }
+  for (let i = 0; i < W * H; i++) n += sky[i]
+  const share = n / (W * H), landed = line.filter((y) => y > 0.1 && y < 0.92).length / W
+  if (share < 0.2 || share > 0.72 || landed < 0.6) return null
+  const v = Math.max(band[0], band[1], band[2]) / 255
+  const top = round([...line].sort((a, b) => a - b)[Math.floor(W * 0.2)])
+  return { mask: sky, line, top, share: round(share), dark: v < 0.4, colour: band.map(Math.round) }
+}
+
+/** A colour from its hue, saturation and value (0 to 360, 0 to 1, 0 to 1). */
+function rgbOf(h, s, v) {
+  const f = (k) => { const q = (k + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(q, 4 - q, 1)))) }
+  return [f(5), f(3), f(1)]
+}
+
+/**
+ * The colours her northern lights take, from her own paint: the green to teal she used most strongly for the curtains'
+ * lower edge, and her violet to blue for their tops, each as light (full brightness). A painting with none of a colour
+ * gives the sky's own: a green and a violet. { low, high } as [r, g, b].
+ */
+export function auroraColours(px) {
+  const { data, width: W, height: H } = px
+  const heaviest = (lo, hi) => {
+    const bins = new Float64Array(36), hues = new Float64Array(36)
+    for (let i = 0; i < W * H; i += 2) {
+      const [h, s, v] = hsv(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])
+      if (h < lo || h > hi || s < 0.2 || v < 0.1) continue
+      const b = Math.floor(h / 10), w = s * s * (0.3 + v)
+      bins[b] += w; hues[b] += h * w
+    }
+    let best = -1
+    for (let b = 0; b < 36; b++) if (bins[b] > 0 && (best < 0 || bins[b] > bins[best])) best = b
+    return best >= 0 && bins[best] > W * H * 0.0004 ? hues[best] / bins[best] : null
+  }
+  const g = heaviest(95, 195), vi = heaviest(235, 325)
+  return { low: rgbOf(g == null ? 148 : g, 0.62, 1), high: rgbOf(vi == null ? 288 : vi, 0.5, 1) }
+}
+
 // ---- How the winter shows move --------------------------------------------------------------------------------
 
 /**
@@ -363,6 +472,25 @@ export function loopRound(u, W, H, hx, hy, { out = 26 } = {}) {
 
 /** Points sorted by how near they are to (x, y), each with its distance d (in the same units). */
 export const byDistance = (pts, x, y) => pts.map((p) => ({ ...p, d: Math.hypot(p.x - x, p.y - y) })).sort((a, b) => a.d - b.d)
+
+/**
+ * One ray of a curtain of northern lights at time t (seconds): where it sways (dx, a share of the curtain's width), how far
+ * its foot rises and falls (dy, a share of its height), how tall it reaches (k) and how bright it is (o). Slow folds travel
+ * along the curtain, brighter where the rays crowd together, and every ray shimmers on its own; `drift` moves the folds
+ * along (a swipe). The same for the same arguments.
+ */
+export function curtain(i, N, t, drift = 0) {
+  const u = N > 1 ? i / (N - 1) : 0.5, T = Math.PI * 2, fold = T * u * 1.3 + t * 0.35 + drift, ripple = T * u * 3.1 - t * 0.6
+  // Seen from below, a curtain folds back and forth: where it turns, its rays crowd together edge on and blaze, tall and
+  // bright; where it lies open to us, they thin out, dim and short
+  const turn = Math.abs(1 + 0.06 * T * 1.3 * Math.cos(fold) + 0.018 * T * 3.1 * Math.cos(ripple))
+  const blaze = Math.min(1, Math.max(0, (1 / Math.max(0.3, turn) - 0.55) / 1.6))
+  return { u, dx: 0.06 * Math.sin(fold) + 0.018 * Math.sin(ripple),
+    dy: 0.07 * Math.sin(T * u * 0.9 + t * 0.5 + drift * 0.7) + 0.03 * Math.sin(T * u * 2.3 - t * 0.8),
+    k: 0.5 + 0.38 * blaze + 0.1 * (0.5 + 0.5 * Math.sin(T * u * 1.7 - t * 0.9 + i * 0.37)),
+    o: (0.3 + 0.7 * blaze) * (0.72 + 0.28 * Math.sin(T * u * 2.2 + t * 0.7)) * (0.86 + 0.14 * Math.sin(t * 6.3 + i * 2.1)), blaze }
+}
+export const surge = (x, from, age, { speed = 260, width = 30, fade = 1.6 } = {}) => (age < 0 ? 0 : Math.exp(-(((Math.abs(x - from) - speed * age) / width) ** 2)) * Math.exp(-age / fade))
 
 // ---- A shake of the phone ----------------------------------------------------------------------------------------
 

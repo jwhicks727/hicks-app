@@ -10,6 +10,11 @@ html[data-motion="less"] .wn-under { display: none; }
 @media (prefers-reduced-motion: reduce) { .wn-under { display: none; } }
 .wn-wrap { pointer-events: none; }
 .wn-glint, .wn-flake, .wn-glass, .wn-veil, .wn-pool, .wn-scratch, .wn-sheen, .wn-haze { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 50%; will-change: transform, opacity; }
+/* The northern lights: rays of light in her colours (each grows up from its foot), the glow along their foot, and her land
+   cut along her skyline from her own pixels, standing in front of them */
+.wn-ray { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 100%; will-change: transform, opacity; pointer-events: none; }
+.wn-aura { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 50%; will-change: transform, opacity; }
+.wn-cut { position: absolute; left: 0; top: 0; display: block; transform-origin: 50% 50%; will-change: transform, opacity; pointer-events: none; }
 /* A glint: a soft point of light with four rays */
 .wn-glint { border-radius: 50%; background: radial-gradient(circle, rgba(255, 250, 238, .95) 0, rgba(255, 248, 232, .4) 16%, rgba(255, 248, 232, 0) 38%); }
 .wn-glint::before, .wn-glint::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; border-radius: 1px; background: linear-gradient(180deg, rgba(255, 250, 238, 0), rgba(255, 250, 238, .95) 50%, rgba(255, 250, 238, 0)); }

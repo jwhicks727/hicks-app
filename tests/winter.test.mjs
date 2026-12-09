@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findStars, findLights, findRedBird, snowShare, snowSpots, flakePatches, frostFerns, bounding, figureEight, loopRound, byDistance, shakeMeter } from '../src/lib/winter.js'
+import { findStars, findLights, findRedBird, snowShare, snowSpots, flakePatches, frostFerns, bounding, figureEight, loopRound, byDistance, shakeMeter, findSky, auroraColours, curtain, surge } from '../src/lib/winter.js'
+import { hsv } from '../src/lib/harvest.js'
 import { styleFor, STYLES, WHAT, TOUCH, WINTER_STYLES, WINTRY } from '../src/lib/harvest.js'
 
 // Made-up paintings only: Laurie's are private and never come into the repository
@@ -23,6 +24,14 @@ test('a night sky is found with the stars and the moon she painted, and a day or
   assert.equal(findStars(px(160, 120, (x, y) => (y < 72 ? [150, 190, 232] : SNOW))), null, 'a day sky')
   assert.equal(findStars(px(160, 120, () => SNOW)), null, 'only snow')
   assert.equal(findStars(px(160, 120, (x, y) => (y < 72 ? NIGHT : SNOW))), null, 'a dark sky with nothing in it')
+  // Bright snowy hills against the night, their crest ragged from a rough copy: the crest is not stars
+  const crest = px(160, 120, (x, y) => (y > 64 + 6 * Math.sin(x / 11) + (noise(x, 3) > 0.7 ? -1 : 0) ? SNOW : NIGHT.map((v) => v + noise(x, y) * 8)))
+  const cs = findStars(crest)
+  assert.ok(!cs || cs.stars.every((q) => q.y < 0.45), `no stars along the crest: ${JSON.stringify(cs && cs.stars.slice(0, 3))}`)
+  // A dusk sky glowing low down, with dark pines standing in it: the glow beside a pine is not a star
+  const dusk = px(160, 120, (x, y) => (y > 90 ? SNOW : x % 26 < 5 && y > 40 + (x % 26) * 2 ? [20, 40, 34] : [22 + y * 0.6, 30 + y * 0.3, 70 + y * 0.6]))
+  const ds = findStars(dusk)
+  assert.ok(!ds || ds.stars.length === 0, `none beside the pines: ${JSON.stringify(ds && ds.stars.slice(0, 3))}`)
   // A faint star, a dab of grey-gold only a little brighter than the night round it, is still one of her stars
   const faint = px(160, 120, (x, y) => (stars.some(([sx, sy]) => x === sx && y === sy) ? (x === 70 ? [150, 148, 132] : [252, 250, 236]) : y < 72 ? NIGHT.map((v) => v + noise(x, y) * 10) : SNOW))
   assert.ok(findStars(faint).stars.some((s) => Math.abs(s.x - 70.5 / 160) < 0.01 && Math.abs(s.y - 30.5 / 120) < 0.01), 'the faint one too')
@@ -81,6 +90,58 @@ test('the bird is cut with its own eye and beak but never the branch it sits on,
   const across = px(160, 120, (x, y) => (body(x, y) ? [192, 28, 36] : [120 + x * 0.8, 170, 210]))
   const [c] = findRedBird(across)
   assert.ok(c.patch && c.patch.dx === 0, `paint that changes left to right is matched above or below: ${JSON.stringify(c.patch)}`)
+})
+
+test('her open sky is followed down to where her land stands against it, with her flakes and stars in it; no land, no sky', () => {
+  // Snowy hills under a sky lighter towards them, snowflakes falling in the sky
+  const hill = (x) => 50 + Math.abs(Math.sin(x / 9)) * 14
+  const flakes = [[20, 12], [44, 30], [80, 20], [100, 40], [64, 8]]
+  const day = px(120, 96, (x, y) => (y > hill(x) ? SNOW : flakes.some(([fx, fy]) => Math.hypot(x - fx, y - fy) < 1.6) ? [250, 252, 255] : [150 + 0.6 * y, 186 + 0.4 * y, 222 + 0.2 * y]))
+  const s = findSky(day)
+  assert.ok(s, 'found')
+  for (const x of [0, 9, 30, 61, 119]) assert.ok(Math.abs(s.line[x] * 96 - Math.ceil(hill(x) + 0.0001)) <= 2.5, `the land at ${x}: ${s.line[x] * 96} against ${hill(x)}`)
+  assert.ok(flakes.every(([fx, fy]) => s.mask[fy * 120 + fx] === 1), 'her flakes are in the sky')
+  assert.equal(s.dark, false)
+  // A night over dark hills, with stars
+  const night = px(120, 96, (x, y) => (y > 60 + (x % 30) / 3 ? [24, 34, 30] : flakes.some(([fx, fy]) => fx === x && fy === y) ? [252, 250, 236] : NIGHT))
+  const n = findSky(night)
+  assert.ok(n && n.dark && Math.abs(n.line[15] * 96 - 66) <= 2, JSON.stringify(n && { dark: n.dark, line: n.line[15] * 96 }))
+  // White on white: her sky meets her snow with no edge, and pines stand in it; the pines stay her land
+  const pines = [16, 40, 64, 88, 112], inPine = (x, y) => pines.some((cx) => y > 34 && y < 70 && Math.abs(x - cx) < (y - 34) * 0.3)
+  const white = px(120, 96, (x, y) => (inPine(x, y) ? [24, 52, 40] : y > 80 ? BARK : [170 + y * 0.7, 200 + y * 0.4, 230 + y * 0.15]))
+  const w = findSky(white)
+  assert.ok(w, 'found')
+  assert.ok(pines.every((cx) => w.mask[60 * 120 + cx] === 0), 'every pine is her land, not sky')
+  assert.ok(w.top * 96 > 34 && w.top * 96 < 50, `her land rises highest in the pines’ upper part: ${w.top * 96}`)
+  assert.equal(findSky(px(120, 96, (x, y) => [150 + 0.6 * y, 186 + 0.4 * y, 222 + 0.2 * y])), null, 'all sky, no land')
+  assert.equal(findSky(px(120, 96, (x, y) => (y < 8 ? [150, 186, 222] : BARK))), null, 'hardly any sky')
+  assert.equal(findSky(px(120, 96, (x, y) => [150 + y, 186 + y * 0.55, 222 + y * 0.23])), null, 'a sky that runs into the snow with no edge')
+})
+
+test('her northern lights take her own greens and violets, as light, or the sky’s own when she used none', () => {
+  const teal = [30, 110, 104], violet = [96, 70, 130]
+  const c = auroraColours(px(80, 60, (x, y) => (x < 20 ? teal : x < 30 ? violet : SNOW)))
+  const [hl, sl, vl] = hsv(...c.low), [hh, , vh] = hsv(...c.high)
+  assert.ok(Math.abs(hl - hsv(...teal)[0]) < 8 && vl === 1 && sl > 0.5, `her teal, lit: ${c.low}`)
+  assert.ok(Math.abs(hh - hsv(...violet)[0]) < 8 && vh === 1, `her violet, lit: ${c.high}`)
+  const none = auroraColours(px(80, 60, () => SNOW))
+  assert.ok(Math.abs(hsv(...none.low)[0] - 148) < 3 && Math.abs(hsv(...none.high)[0] - 288) < 3, 'the sky’s own green and violet')
+})
+
+test('a curtain of northern lights sways, folds and shimmers within itself, and a surge runs out from where it was woken', () => {
+  let tall = 0, short = 0
+  for (let t = 0; t < 30; t += 0.37) for (let i = 0; i < 40; i += 3) {
+    const r = curtain(i, 40, t, t * 0.1)
+    assert.ok(Math.abs(r.dx) <= 0.079 && Math.abs(r.dy) <= 0.101, 'it sways only a little')
+    assert.ok(r.k >= 0.5 && r.k <= 0.98 && r.o >= 0 && r.o <= 1, `${r.k} ${r.o}`)
+    if (r.blaze > 0.6) { tall++; assert.ok(r.k > 0.72, 'where it folds its rays reach high') } else if (r.blaze < 0.1) short++
+  }
+  assert.ok(tall > 20 && short > 20, `it blazes where it folds and lies dim where it opens: ${tall} ${short}`)
+  assert.deepEqual(curtain(5, 40, 3.2, 1), curtain(5, 40, 3.2, 1), 'the same on every phone')
+  assert.notDeepEqual(curtain(5, 40, 3.2, 0).dx, curtain(5, 40, 3.2, 1).dx, 'a swipe moves the folds')
+  assert.ok(surge(100, 100, 0) > 0.99 && surge(100, 100, -0.1) === 0, 'it starts where the tap landed')
+  assert.ok(surge(100 + 260, 100, 1) > surge(100, 100, 1) && surge(100 - 260, 100, 1) > 0.5, 'and runs out both ways')
+  assert.ok(surge(360, 100, 6) < 0.03, 'and fades')
 })
 
 test('her snow is measured and its places found, spread out and the same for a seed', () => {
@@ -150,10 +211,14 @@ test('in winter (and Advent and Christmas) a painting gets winter’s shows, rea
     assert.equal(styleFor({ bird: [{}], mirror: {} }, 'a', d, season), 'cardinal')
     assert.equal(styleFor({ mirror: {}, disc: {} }, 'a', d, season), 'ice')
     assert.equal(styleFor({ disc: {} }, 'a', d, season), 'wheel')
+    assert.equal(styleFor({ sky: { dark: true }, mirror: null }, 'a', d, season), 'aurora', 'an empty dark sky over her land: the northern lights')
     assert.equal(styleFor({ way: {}, gold: 0.5, fruit: 4 }, 'a', d, season) === 'globe' || styleFor({ way: {}, gold: 0.5, fruit: 4 }, 'a', d, season) === 'frost', true, 'no leaves in winter')
   }
   const seen = new Set(['a', 'bb', 'ccc', 'dddd', 'snowy-barn'].flatMap((slug) => ['2027-01-12', '2027-01-14'].map((day) => styleFor({}, slug, day, 'winter'))))
   assert.deepEqual([...seen].sort(), ['frost', 'globe'], 'a snow globe or frost for the rest')
+  const open = new Set(['a', 'bb', 'ccc', 'dddd', 'snowy-barn'].flatMap((slug) => ['2027-01-12', '2027-01-14', '2027-01-16'].map((day) => styleFor({ sky: { dark: false } }, slug, day, 'winter'))))
+  assert.deepEqual([...open].sort(), ['aurora', 'frost', 'globe'], 'an open sky over her land can have the northern lights in turn')
+  assert.ok(['wind', 'beam', 'whirl', 'garland'].includes(styleFor({ sky: { dark: true } }, 'a', '2026-11-24', 'thanksgiving')), 'never outside winter')
   assert.equal(styleFor({}, 'a', d, 'winter'), styleFor({}, 'a', d, 'winter'), 'the same on every phone')
   assert.ok(['wind', 'beam', 'whirl', 'garland'].includes(styleFor({ stars: {}, lights: [{}] }, 'a', '2026-11-24', 'thanksgiving')), 'autumn never gets winter’s')
   assert.deepEqual(Object.keys(WHAT).sort(), [...STYLES].sort())
