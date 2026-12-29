@@ -365,6 +365,9 @@ licence nobody wrote down.
   accepts; an id is never renamed or removed while a drawing might use it (an unknown one falls back to the first
   four). A tribute to something she loves is colours and plain shapes with a name of our own: never its name, logo,
   character or anything copied from it (`tests/tapes.test.mjs`). Only a glitter tape moves, by opacity.
+- **What floats above the tab bar is placed by `--tab-bottom`** (and `--tabbar`); page padding uses `--tab-rest`.
+  `src/lib/tabDock.js` moves the first when an iPhone leaves the bar mid-screen after the keyboard
+  (`tests/tab-dock.test.mjs`).
 - Animations are welcome. Under the device's Reduce Motion they become a
   gentle fade or stop (`src/lib/motion.js`). No `filter: blur()` on anything
   large: iPhones repaint it slowly. Soft shapes come from gradients.

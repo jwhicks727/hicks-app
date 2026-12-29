@@ -5,9 +5,11 @@ import './styles.css'
 import App from './App.jsx'
 import { applyPrefs } from './lib/prefs.js'
 import { blockPageZoom } from './lib/noZoom.js'
+import { holdTabBar } from './lib/tabDock.js'
 
 applyPrefs()
 blockPageZoom()
+holdTabBar()
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

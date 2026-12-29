@@ -6,7 +6,7 @@
 body:has(.kchat-fab) .kt-dock { bottom: calc(var(--tab-bottom) + var(--tabbar) + 72px); }
 body:has(.toast) .kt-dock { bottom: calc(var(--tab-bottom) + var(--tabbar) + 76px); }
 html.cooking .kt-dock { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-html.kt-docked .app { padding-bottom: calc(var(--tabbar) + var(--tab-bottom) + 40px + var(--kt-dock, 80px)); }
+html.kt-docked .app { padding-bottom: calc(var(--tabbar) + var(--tab-rest) + 40px + var(--kt-dock, 80px)); }
 
 .kt-timer { pointer-events: auto; position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what x" "left add"; align-items: center; gap: 0 6px; padding: 6px 6px 12px 14px; border-radius: var(--r-card); background: var(--steady); color: var(--on-steady); box-shadow: 0 0 0 2px #F03E2F, 0 14px 28px -12px rgba(0, 0, 0, .7); }
 .kt-what { grid-area: what; min-width: 0; display: grid; color: inherit; text-decoration: none; }

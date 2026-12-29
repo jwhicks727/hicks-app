@@ -13,7 +13,8 @@ Built in this order, each part in daily use before the next.
       (2026-11-01).
 
 - [x] The repository, the look (tokens, fonts, cards), the six places, the
-      sky of the hour behind everything, the floating tab bar and desktop rail.
+      sky of the hour behind everything, the floating tab bar and desktop rail. The bar steps aside for
+      the keyboard and is put back if an iPhone leaves it mid-screen (2026-12-29).
 - [x] Addresses for every screen, and Back that walks real history.
 - [x] The sky today: sun times, daylight against yesterday, your shadow, the
       moon as it looks, the next full moon.
