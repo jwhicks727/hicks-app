@@ -9,7 +9,7 @@ const bar = readFileSync(new URL('../src/shell/TabBar.jsx', import.meta.url), 'u
 test('the sheet ends above the floating tab bar, by the same two numbers the bar is placed with', () => {
   assert.match(css, /\.sheet-scrim:has\(\.apps-sheet\) \{ bottom: calc\(var\(--tab-bottom\) \+ var\(--tabbar\) \+ \d+px\); \}/)
   assert.match(css, /--tabbar: \d+px;/)
-  assert.match(css, /--tab-bottom: calc\(\d+px \+ env\(safe-area-inset-bottom, 0px\) \* \.\d+\)/)
+  assert.match(css, /--tab-rest: calc\(\d+px \+ env\(safe-area-inset-bottom, 0px\) \* \.\d+\)/)
   assert.match(css, /\.tabs \{[^}]*bottom: var\(--tab-bottom\)/)
 })
 

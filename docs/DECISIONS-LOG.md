@@ -6,6 +6,18 @@ new entry; the old one stays. The working rules for every project are in
 
 ---
 
+## 2026-12-29 — The tab bar holds to the bottom after the keyboard
+
+Jason reported the tab bar sometimes stuck in the middle of the screen. The likely cause is iOS, not our layout:
+the keyboard slides the visible part of the page up, and iOS 26 can leave it there after the keyboard has gone
+(WebKit bug 297779), so whatever is fixed to the bottom is drawn partway up. No CSS alone undoes it.
+`src/lib/tabDock.js` does three things: the bar steps aside while the keyboard is up; once it has gone the page
+is moved a pixel and back, so iOS lays it out again; and any distance still left is measured and made up through
+`--dock-drop`, so the timers, the Ask button and the toasts follow. Page padding uses `--tab-rest`, which never
+moves. Unverified on a real iPhone: checked in a browser with the stuck viewport made up by hand.
+
+---
+
 ## 2026-12-09 — The northern lights, a seventh winter show
 
 Jason asked for "one more just as a surprise too, make a stunner". The seventh winter show is the northern lights
